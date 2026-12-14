@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LocationGuide</string>
+    <string name="waiting">GPS待機中…</string>
+    <string name="no_fix">位置情報未取得</string>
+    <string name="permission_denied">位置情報の許可が必要です</string>
+    <string name="gps_disabled">位置情報サービスがオフです</string>
+    <string name="open_location_settings">位置情報設定を開く</string>
+    <string name="provider_list">プロバイダ: %1$s</string>
+    <string name="lat_lon">緯度: %1$.6f\n経度: %2$.6f</string>
+    <string name="accuracy">精度: %1$.0f m</string>
+    <string name="altitude">標高: %1$.0f m</string>
+    <string name="speed">速度: %1$.1f m/s</string>
+    <string name="provider_time">[%2$s] %1$s</string>
+    <string name="municipality_loading">市町村データ読み込み中…</string>
+    <string name="municipality_loaded">市町村データ読み込み済み (%1$dコード)</string>
+    <string name="municipality_load_failed">市町村データの読み込みに失敗</string>
+    <string name="municipality_format">市町村: %1$s (%2$s)</string>
+    <string name="municipality_approx">市町村: %1$s (%2$s・近似)</string>
+    <string name="municipality_none">市町村: データ範囲外</string>
+</resources>

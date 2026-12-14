@@ -1,0 +1,10 @@
+行政区域データ出典:
+国土数値情報「行政区域」(N03-2026 全国版, 2026年1月1日時点)
+出典: 国土数値情報 (国土交通省) / 原典: 国土地理院「地球地図日本」
+ライセンス: CC BY 4.0 (https://nlftp.mlit.go.jp/)
+
+municipalities.bin について:
+- 前処理: tools/build_national_binary.py
+  簡素化 (許容誤差 ~0.0005度 ≈ 50m) + 座標量子化 (1e-5度 ≈ 1m) + 独自バイナリ形式
+- 既知のデータ欠損 (例: 香川県丸亀市北部中心部) はパッチ表で補完 (近似表示)
+- 検証レポート: tools/output/validation_report.txt

@@ -1,0 +1,171 @@
+=== N03 全国バイナリ構築 start (2026-12-14 14:45:56) ===
+  ...2000 records / 32 munis / 3s
+  ...4000 records / 60 munis / 3s
+  ...6000 records / 77 munis / 3s
+  ...8000 records / 146 munis / 3s
+  ...10000 records / 206 munis / 3s
+  ...12000 records / 236 munis / 3s
+  ...14000 records / 237 munis / 3s
+  ...16000 records / 240 munis / 4s
+  ...18000 records / 258 munis / 4s
+  ...20000 records / 266 munis / 4s
+  ...22000 records / 273 munis / 4s
+  ...24000 records / 275 munis / 4s
+  ...26000 records / 305 munis / 4s
+  ...28000 records / 306 munis / 4s
+  ...30000 records / 311 munis / 4s
+  ...32000 records / 459 munis / 4s
+  ...34000 records / 639 munis / 4s
+  ...36000 records / 719 munis / 4s
+  ...38000 records / 724 munis / 4s
+  ...40000 records / 724 munis / 4s
+  ...42000 records / 756 munis / 4s
+  ...44000 records / 806 munis / 4s
+  ...46000 records / 838 munis / 4s
+  ...48000 records / 849 munis / 4s
+  ...50000 records / 867 munis / 4s
+  ...52000 records / 1036 munis / 4s
+  ...54000 records / 1102 munis / 4s
+  ...56000 records / 1138 munis / 4s
+  ...58000 records / 1138 munis / 4s
+  ...60000 records / 1151 munis / 4s
+  ...62000 records / 1186 munis / 4s
+  ...64000 records / 1315 munis / 4s
+  ...66000 records / 1377 munis / 4s
+  ...68000 records / 1396 munis / 4s
+  ...70000 records / 1420 munis / 4s
+  ...72000 records / 1423 munis / 4s
+  ...74000 records / 1461 munis / 4s
+  ...76000 records / 1502 munis / 4s
+  ...78000 records / 1521 munis / 4s
+  ...80000 records / 1532 munis / 4s
+  ...82000 records / 1559 munis / 5s
+  ...84000 records / 1561 munis / 5s
+  ...86000 records / 1575 munis / 5s
+  ...88000 records / 1584 munis / 5s
+  ...90000 records / 1609 munis / 5s
+  ...92000 records / 1625 munis / 5s
+  ...94000 records / 1706 munis / 5s
+  ...96000 records / 1706 munis / 5s
+  ...98000 records / 1713 munis / 5s
+  ...100000 records / 1715 munis / 5s
+  ...102000 records / 1724 munis / 5s
+  ...104000 records / 1743 munis / 5s
+  ...106000 records / 1776 munis / 5s
+  ...108000 records / 1796 munis / 5s
+  ...110000 records / 1813 munis / 5s
+  ...112000 records / 1829 munis / 5s
+  ...114000 records / 1836 munis / 5s
+  ...116000 records / 1850 munis / 5s
+  ...118000 records / 1853 munis / 5s
+  ...120000 records / 1867 munis / 5s
+  ...122000 records / 1874 munis / 5s
+  ...124000 records / 1894 munis / 5s
+stage1: 125130 records / 1905 munis / 15,722,602 vertices / 5s
+stage2: tol=0.0005 polygons 125130→125121 (drop 9, fallback 121309) / vertices 3,140,490 / 13s
+stage3a: 県庁所在地テスト
+  県庁所在地: 47/47 PASS
+stage3a: 47/47 PASS
+stage3b: 面積チェック
+面積チェック (|dev|>1.5% を要確認として表示):
+  全県 |dev| <= 0.8%
+stage3b: 要確認 0 県
+stage3c: カバレッジサンプリング (県ポリゴン内・1km浸食)
+  01: samples=1500 misses=0 (0.00%)
+stage3c: 01 miss 0/1500
+  02: samples=1500 misses=0 (0.00%)
+stage3c: 02 miss 0/1500
+  03: samples=1500 misses=0 (0.00%)
+stage3c: 03 miss 0/1500
+  04: samples=1500 misses=1 (0.07%)
+stage3c: 04 miss 1/1500
+  05: samples=1500 misses=0 (0.00%)
+stage3c: 05 miss 0/1500
+  06: samples=1500 misses=0 (0.00%)
+stage3c: 06 miss 0/1500
+  07: samples=1500 misses=0 (0.00%)
+stage3c: 07 miss 0/1500
+  08: samples=1500 misses=0 (0.00%)
+stage3c: 08 miss 0/1500
+  09: samples=1500 misses=0 (0.00%)
+stage3c: 09 miss 0/1500
+  10: samples=1500 misses=0 (0.00%)
+stage3c: 10 miss 0/1500
+  11: samples=1500 misses=1 (0.07%)
+stage3c: 11 miss 1/1500
+  12: samples=1500 misses=1 (0.07%)
+stage3c: 12 miss 1/1500
+  13: samples=245 misses=0 (0.00%)
+stage3c: 13 miss 0/245
+  14: samples=1500 misses=1 (0.07%)
+stage3c: 14 miss 1/1500
+  15: samples=1500 misses=0 (0.00%)
+stage3c: 15 miss 0/1500
+  16: samples=1500 misses=1 (0.07%)
+stage3c: 16 miss 1/1500
+  17: samples=1500 misses=2 (0.13%)
+stage3c: 17 miss 2/1500
+  18: samples=1500 misses=1 (0.07%)
+stage3c: 18 miss 1/1500
+  19: samples=1500 misses=0 (0.00%)
+stage3c: 19 miss 0/1500
+  20: samples=1500 misses=1 (0.07%)
+stage3c: 20 miss 1/1500
+  21: samples=1500 misses=1 (0.07%)
+stage3c: 21 miss 1/1500
+  22: samples=1500 misses=0 (0.00%)
+stage3c: 22 miss 0/1500
+  23: samples=1500 misses=0 (0.00%)
+stage3c: 23 miss 0/1500
+  24: samples=1500 misses=0 (0.00%)
+stage3c: 24 miss 0/1500
+  25: samples=1500 misses=1 (0.07%)
+stage3c: 25 miss 1/1500
+  26: samples=1500 misses=1 (0.07%)
+stage3c: 26 miss 1/1500
+  27: samples=1500 misses=1 (0.07%)
+stage3c: 27 miss 1/1500
+  28: samples=1500 misses=0 (0.00%)
+stage3c: 28 miss 0/1500
+  29: samples=1500 misses=1 (0.07%)
+stage3c: 29 miss 1/1500
+  30: samples=1500 misses=1 (0.07%)
+stage3c: 30 miss 1/1500
+  31: samples=1500 misses=0 (0.00%)
+stage3c: 31 miss 0/1500
+  32: samples=1500 misses=1 (0.07%)
+stage3c: 32 miss 1/1500
+  33: samples=1500 misses=2 (0.13%)
+stage3c: 33 miss 2/1500
+  34: samples=1500 misses=1 (0.07%)
+stage3c: 34 miss 1/1500
+  35: samples=1500 misses=0 (0.00%)
+stage3c: 35 miss 0/1500
+  36: samples=1500 misses=0 (0.00%)
+stage3c: 36 miss 0/1500
+  37: samples=1500 misses=1 (0.07%)
+stage3c: 37 miss 1/1500
+  38: samples=1500 misses=0 (0.00%)
+stage3c: 38 miss 0/1500
+  39: samples=1500 misses=0 (0.00%)
+stage3c: 39 miss 0/1500
+  40: samples=1500 misses=0 (0.00%)
+stage3c: 40 miss 0/1500
+  41: samples=1500 misses=0 (0.00%)
+stage3c: 41 miss 0/1500
+  42: samples=1500 misses=0 (0.00%)
+stage3c: 42 miss 0/1500
+  43: samples=1500 misses=0 (0.00%)
+stage3c: 43 miss 0/1500
+  44: samples=1500 misses=1 (0.07%)
+stage3c: 44 miss 1/1500
+  45: samples=1500 misses=0 (0.00%)
+stage3c: 45 miss 0/1500
+  46: samples=1500 misses=1 (0.07%)
+stage3c: 46 miss 1/1500
+  47: samples=255 misses=0 (0.00%)
+stage3c: 47 miss 0/255
+カバレッジサマリ: 総miss 22 / hot clusters 0
+stage3c: done, total misses 22, clusters 0
+stage4: /Users/kozawa/src/LocationGuide/app/src/main/assets/municipalities.bin (24.71 MB, 3,140,490 vertices, 0.8s)
+=== 完了: 1905市町村 / 3,140,490頂点 / 24.71MB ===
