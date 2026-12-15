@@ -28,7 +28,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var locationManager: LocationManager
     private lateinit var statusView: TextView
     private lateinit var municipalityView: TextView
-    private lateinit var stationView: TextView
+    private lateinit var roadView: TextView
+    private lateinit var stationModeView: TextView
+    private lateinit var station1View: TextView
+    private lateinit var station23View: TextView
     private lateinit var gpsView: TextView
     private lateinit var settingsButton: Button
 
@@ -66,7 +69,10 @@ class MainActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         statusView = findViewById(R.id.statusText)
         municipalityView = findViewById(R.id.municipalityText)
-        stationView = findViewById(R.id.stationText)
+        roadView = findViewById(R.id.roadText)
+        stationModeView = findViewById(R.id.stationModeText)
+        station1View = findViewById(R.id.station1Text)
+        station23View = findViewById(R.id.station23Text)
         gpsView = findViewById(R.id.gpsText)
         settingsButton = findViewById(R.id.btnSettings)
         locationManager = getSystemService(LocationManager::class.java)
@@ -99,11 +105,11 @@ class MainActivity : AppCompatActivity() {
             stationLookup = stations
             runOnUiThread {
                 if (stations != null) {
-                    stationView.text =
+                    station1View.text =
                         getString(R.string.station_loaded, stations.count)
                     lastLocation?.let { updateStations(it) }
                 } else {
-                    stationView.setText(R.string.station_load_failed)
+                    station1View.setText(R.string.station_load_failed)
                 }
             }
         }
@@ -181,8 +187,8 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 municipalityView.text = when {
                     result.code == null -> getString(R.string.municipality_none)
-                    result.exact -> getString(R.string.municipality_format, result.name, result.code)
-                    else -> getString(R.string.municipality_approx, result.name, result.code)
+                    result.exact -> getString(R.string.municipality_format, result.name)
+                    else -> getString(R.string.municipality_approx, result.name)
                 }
             }
         }
@@ -191,15 +197,13 @@ class MainActivity : AppCompatActivity() {
     private fun updateStations(location: Location) {
         val current = stationLookup
         if (current == null) {
-            stationView.setText(R.string.station_loading)
+            station1View.setText(R.string.station_loading)
             return
         }
         val heading = smoothHeading(location)
         executor.execute {
             val results = current.query(location.longitude, location.latitude, heading)
-            runOnUiThread {
-                stationView.text = formatStations(results)
-            }
+            runOnUiThread { renderStations(results) }
         }
     }
 
@@ -229,18 +233,22 @@ class MainActivity : AppCompatActivity() {
         return (Math.toDegrees(atan2(sinSum, cosSum)) + 360.0) % 360.0
     }
 
-    private fun formatStations(results: List<StationLookup.Candidate>): String {
+    private fun renderStations(results: List<StationLookup.Candidate>) {
         if (results.isEmpty()) {
-            return getString(R.string.station_none, StationLookup.RADIUS_KM)
+            stationModeView.text = ""
+            station1View.text = getString(R.string.station_none, StationLookup.RADIUS_KM)
+            station23View.text = ""
+            return
         }
-        return buildString {
-            if (results.all { it.ahead }) {
-                appendLine(getString(R.string.station_ahead))
-            } else {
-                appendLine(getString(R.string.station_nearest))
-            }
-            results.forEachIndexed { i, c ->
-                appendLine(getString(R.string.station_line, i + 1, c.station.name, c.distanceKm))
+        stationModeView.setText(
+            if (results.all { it.ahead }) R.string.station_ahead else R.string.station_nearest
+        )
+        val first = results.first()
+        station1View.text =
+            getString(R.string.station_line1, first.station.name, first.distanceKm)
+        station23View.text = buildString {
+            results.drop(1).forEachIndexed { i, c ->
+                appendLine(getString(R.string.station_line, i + 2, c.station.name, c.distanceKm))
             }
         }.trimEnd()
     }

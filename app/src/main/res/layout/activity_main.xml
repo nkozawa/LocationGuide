@@ -10,44 +10,85 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <TextView
-            android:id="@+id/statusText"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/waiting"
-            android:textSize="16sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/statusText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/waiting"
+                android:textColor="#616161"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btnSettings"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/open_location_settings"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/municipalityText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="16dp"
             android:text="@string/municipality_loading"
+            android:textColor="#212121"
+            android:textSize="34sp"
+            android:textStyle="bold" />
+
+        <!-- 道路名スロット: RoadMatcher未実装のためgoneのまま (実装時に表示切替) -->
+        <TextView
+            android:id="@+id/roadText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#0D47A1"
             android:textSize="24sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/stationModeText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:textColor="#1B5E20"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/stationText"
+            android:id="@+id/station1Text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="2dp"
             android:text="@string/station_loading"
-            android:textSize="18sp" />
+            android:textColor="#1B5E20"
+            android:textSize="26sp"
+            android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/btnSettings"
-            android:layout_width="wrap_content"
+        <TextView
+            android:id="@+id/station23Text"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/open_location_settings"
-            android:visibility="gone" />
+            android:layout_marginTop="10dp"
+            android:textColor="#424242"
+            android:textSize="17sp" />
 
         <TextView
             android:id="@+id/gpsText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="24dp"
             android:fontFamily="monospace"
             android:text="@string/no_fix"
-            android:textSize="20sp" />
+            android:textColor="#757575"
+            android:textSize="14sp" />
     </LinearLayout>
 </ScrollView>

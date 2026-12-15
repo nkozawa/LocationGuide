@@ -15,14 +15,15 @@
     <string name="municipality_loading">市町村データ読み込み中…</string>
     <string name="municipality_loaded">市町村データ読み込み済み (%1$dコード)</string>
     <string name="municipality_load_failed">市町村データの読み込みに失敗</string>
-    <string name="municipality_format">市町村: %1$s (%2$s)</string>
-    <string name="municipality_approx">市町村: %1$s (%2$s・近似)</string>
-    <string name="municipality_none">市町村: データ範囲外</string>
+    <string name="municipality_format">%1$s</string>
+    <string name="municipality_approx">%1$s (近似)</string>
+    <string name="municipality_none">データ範囲外</string>
     <string name="station_loading">道の駅データ読み込み中…</string>
     <string name="station_load_failed">道の駅データの読み込みに失敗</string>
     <string name="station_loaded">道の駅データ読み込み済み (%1$d駅)</string>
-    <string name="station_ahead">道の駅 (先):</string>
-    <string name="station_nearest">道の駅 (最寄):</string>
+    <string name="station_ahead">先</string>
+    <string name="station_nearest">最寄</string>
     <string name="station_line">%1$d. %2$s  %3$.1f km</string>
-    <string name="station_none">道の駅: %1$.0f km 以内になし</string>
+    <string name="station_line1">%1$s\n%2$.1f km</string>
+    <string name="station_none">%1$.0f km 以内になし</string>
 </resources>
