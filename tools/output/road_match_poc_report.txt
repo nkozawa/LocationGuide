@@ -1,0 +1,91 @@
+======================================================================
+PoC: 香川道路マッチング + サイズ試算
+======================================================================
+
+## 1. Overpass 抽出 (香川県)
+  クエリモード: area(香川県) / elements: 4797
+  解析way数: 4797
+  motorway  :   518 way /    242.3 km
+  trunk     :  1099 way /    447.9 km
+  primary   :  1481 way /    746.6 km
+  secondary :  1699 way /    951.4 km
+
+  ref/name 一覧 (highway别):
+    secondary  ref='257'        name='本島循環線'
+    motorway   ref='E11'        name='高松自動車道'
+    primary    ref='36'         name='高松牟礼線'
+    secondary  ref='258'        name='広島循環線'
+    secondary  ref='281'        name='五色台線'
+    primary    ref='27'         name='土庄神懸線'
+    secondary  ref='106'        name='穴吹塩江線'
+    primary    ref='29'         name='寒霞渓公園線'
+    secondary  ref='246'        name='福田港神懸線'
+    secondary  ref='122'        name='津田引田線'
+    primary    ref='46'         name='長尾丸亀線'
+    primary    ref='6'          name='込野観音寺線'
+    primary    ref='44'         name='円座香南線'
+    secondary  ref='188'        name='城山鴨川線'
+    primary    ref='49'         name='観音寺善通寺線'
+    primary    ref='3'          name='志度山川線'
+    secondary  ref='248'        name='橘大角坂手港線'
+    primary    ref='26'         name='土庄福田線'
+    secondary  ref='108'        name='勝浦三野線'
+    secondary  ref='256'        name='北風戸積浦線'
+    secondary  ref='278'        name='綾歌綾川線'
+    trunk      ref='377'        name='国道377号'
+    secondary  ref='148'        name='多和三木線'
+    secondary  ref='189'        name='城山川津線'
+    primary    ref='9'          name='大野原川之江線'
+    secondary  ref='255'        name='豊島循環線'
+    primary    ref='2'          name='津田川島線'
+    secondary  ref='180'        name='鴨川停車場五色台線'
+    primary    ref='21'         name='丸亀詫間豊浜線'
+    secondary  ref='202'        name='春日讃岐財田停車場線'
+    secondary  ref='197'        name='財田まんのう線'
+    secondary  ref='280'        name='高松香川線'
+    primary    ref='30'         name='塩江屋島西線'
+    secondary  ref='249'        name='田浦坂手港線'
+    primary    ref='35'         name='豊中三野線'
+    primary    ref='4'          name='丸亀三好線'
+    primary    ref='13'         name='三木綾川線'
+    primary    ref='10'         name='高松長尾大内線'
+    trunk      ref='32;319'     name='国道32号'
+    secondary  ref='264'        name='田面富田西線'
+    … (以下省略)
+
+  国道11号 (ref='11') の存在: PASS
+
+## 2. セグメント索引: 78685 segments
+
+## 3. 自己整合テスト (頂点+50m垂直オフセット -> 同一ref期待)
+  PASS 39/40 / FAIL 1 / None 0
+    FAIL: way 587232858 ref='12' name='三木国分寺線' (primary) -> got motorway ref='E11' name='高松自動車道' d=30m
+
+## 4. 外部検証 (Nominatim reverse, trunk/primary のref付きwayから標本)
+  way 786320594 ref='36' name='高松牟礼線' @(34.37451,134.16068) -> matcher='36' nominatim='高松牟礼線' PASS(name)
+  way 24060540 ref='27' name='土庄神懸線' @(34.51793,134.27156) -> matcher='27' nominatim='土庄神懸線' PASS(name)
+  way 24060294 ref='29' name='寒霞渓公園線' @(34.51540,134.32418) -> matcher='29' nominatim='寒霞渓公園線' PASS(name)
+  way 150872902 ref='46' name='長尾丸亀線' @(34.25237,133.83021) -> matcher='46' nominatim='長尾丸亀線' PASS(name)
+  way 158479043 ref='6' name='込野観音寺線' @(34.06371,133.75086) -> matcher='6' nominatim='込野観音寺線' PASS(name)
+  way 85260320 ref='44' name='円座香南線' @(34.26791,134.00945) -> matcher='44' nominatim='円座香南線' PASS(name)
+  外部検証: PASS 6 / FAIL 0 / SKIP 0
+
+## 5. サイズ試算
+  香川 生データ: trunk+primary 40723頂点/38143seg/1195km, secondary 39383頂点/37684seg/951km, motorway 3376頂点/242km
+  四国 生データ: trunk+primary 270904頂点/7029km, secondary 227233頂点/4815km
+
+  簡素化試験 (Douglas-Peucker, 香川で削減率を計測):
+    tol=0.0005° (≈56m): trunk+primary 40723->6435 (84%減), secondary 39383->4866 (88%減)
+    tol=0.001° (≈111m): trunk+primary 40723->5762 (86%減), secondary 39383->4080 (90%減)
+    tol=0.002° (≈222m): trunk+primary 40723->5393 (87%減), secondary 39383->3659 (91%減)
+
+  全国外挿 (四国生データ x 20.0: trunk+primary 5.41M頂点 / secondary 4.54M頂点):
+    tol=0.0005°: trunk+primary ~854K頂点 ~9.4 MB | +secondary ~1415K頂点 ~15.6 MB (生サイズ)
+    tol=0.001°: trunk+primary ~765K頂点 ~8.4 MB | +secondary ~1235K頂点 ~13.6 MB (生サイズ)
+    tol=0.002°: trunk+primary ~716K頂点 ~7.9 MB | +secondary ~1137K頂点 ~12.5 MB (生サイズ)
+    (APK内圧縮で~50%試算。municipalities.bin 24.71MB と同オーダー以下)
+
+  参考: 生データの香川密度外挿 (x201, 過大側): trunk+primary ~90 MB / +secondary ~177 MB
+
+## 結論 (自動収集値に基づき手動で更新)
+  - 上記テスト結果とサイズ試算を docs/route-aware-station-study.md に反映すること
