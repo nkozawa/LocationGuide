@@ -1,0 +1,44 @@
+======================================================================
+roads.bin ビルド (四国, tol=0.0005°, 閾値120m)
+======================================================================
+
+## 入力: 22340 ways
+  motorway  :  2835 way / 頂点 18106→6014 (67%減)
+  trunk     :  6703 way / 頂点 112346→17772 (84%減)
+  primary   :  5951 way / 頂点 158558→18982 (88%減)
+  secondary :  6851 way / 頂点 227233→24402 (89%減)
+  退化way (頂点<2): 1
+
+## 出力: /Users/kozawa/src/LocationGuide/app/src/main/assets/roads.bin
+  roads 22339 / segments 44831 / vertices 67170 / 1.18 MB
+  パース往復OK (roads 22339)
+
+## 検証a) ラウンドトリップ (香川CSV way中点 → roads.binマッチ)
+  PASS 58/60 / FAIL 2
+    FAIL: motorway way505604824 ref='E11' name='高松自動車道' → matched ref='11' name='国道11号' d=3m
+    FAIL: motorway way505601752 ref='E11' name='高松自動車道' → matched ref='11' name='国道11号' d=3m
+
+## 検証b) ランドマーク (名前付き道路の中点)
+  松山自動車道: PASS (d=0m)
+  高知自動車道: PASS (d=16m)
+  徳島環状線: PASS (d=12m)
+  国道55号: PASS (d=7m)
+  国道11号: PASS (d=17m)
+  桂浜宝永線: PASS (d=7m)
+
+## 検証c) Nominatim spot check (ランドマーク地点3件)
+  松山自動車道 @(33.78946,132.80621): nominatim='松山自動車道' PASS
+  高知自動車道 @(33.63206,133.66238): nominatim='高知自動車道' PASS
+  徳島環状線 @(34.10794,134.58343): nominatim='徳島環状線' PASS
+
+## 検証d) 県庁所在地 (情報: 300m以内の最寄道路)
+  徳島県: 徳島小松島線 (82m)
+  香川県: 高松停車場栗林公園線 (124m)
+  愛媛県: 国道11号 (52m)
+  高知県: 国道33号 (175m)
+
+## 結論
+  roads.bin: 1.18 MB / 22339 roads / 44831 segments
+  ラウンドトリップ: 58/60 PASS
+  ランドマーク: 6/6 PASS
+  → Android: RoadMatcher.kt がこの形式を読み、ヒステリシス付きマッチングで道路名表示

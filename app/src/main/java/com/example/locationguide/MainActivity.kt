@@ -9,6 +9,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.TextView
@@ -42,6 +43,9 @@ class MainActivity : AppCompatActivity() {
 
     @Volatile
     private var stationLookup: StationLookup? = null
+
+    @Volatile
+    private var roadMatcher: RoadMatcher? = null
 
     @Volatile
     private var lastLocation: Location? = null
@@ -114,6 +118,17 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        executor.execute {
+            val matcher = runCatching { RoadMatcher.load(this) }
+                .onFailure { android.util.Log.e("LocationGuide", "road load failed", it) }
+                .getOrNull()
+            roadMatcher = matcher
+            if (matcher != null) {
+                runOnUiThread { lastLocation?.let { updateRoads(it) } }
+            }
+            // 読み込み失敗時はroadTextをgoneのまま (道路名は補助情報のため黙って降级)
+        }
+
         requestLocationPermissionIfNeeded()
     }
 
@@ -174,6 +189,7 @@ class MainActivity : AppCompatActivity() {
         }
         updateMunicipality(location)
         updateStations(location)
+        updateRoads(location)
     }
 
     private fun updateMunicipality(location: Location) {
@@ -251,6 +267,23 @@ class MainActivity : AppCompatActivity() {
                 appendLine(getString(R.string.station_line, i + 2, c.station.name, c.distanceKm))
             }
         }.trimEnd()
+    }
+
+    private fun updateRoads(location: Location) {
+        val current = roadMatcher
+        if (current == null) return
+        executor.execute {
+            val match = current.match(location.longitude, location.latitude)
+            runOnUiThread {
+                val name = match?.displayName
+                if (name != null) {
+                    roadView.text = name
+                    roadView.visibility = View.VISIBLE
+                } else {
+                    roadView.visibility = View.GONE
+                }
+            }
+        }
     }
 
     override fun onDestroy() {

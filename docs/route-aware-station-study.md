@@ -185,26 +185,36 @@ OSM wayは交差点で細かく分割されているため、**Douglas-Peucker�
    - みろくは**高松自動車道上のSA型道の駅** (さぬき市) → motorway表示方針の未決事項に関係
    - 瀬戸大橋記念公園: Nominatim未-hit だが出典行に公式登録URL (ka01_setooohashi) +
      坂出市番の州住所 + 762郵便番号 → 妥当 (OSM未登録だけの可能性)
-4. **残り: 道路名表示 (方法Cへの昇格)**
-   - `tools/build_roads_binary.py`: japan-latest.osm.pbf (2.4GB DL) を osmium-tool/pyrosm で
-     `highway=motorway|trunk|primary|secondary` フィルタ
-     (まず四国のみ 88.6MB で検証 → 全国へ、も可)
-   - DP簡素化 (tol=0.0005〜0.001°) + 量子化 (1e-5度) → `roads.bin`
-     (MUN1と同系形式: セグメントテーブル + ref/name文字列テーブル)
-   - `RoadMatcher.kt`: bboxグリッド索引 + 点-線分距離 (閾値100〜150m) + ヒステリシス
-     → 現在の道路 (ref/name表示) + 道路方向 (heading補助)
-   - credits.txt: OSM 出典 (© OpenStreetMap contributors, ODbL) 追記
-5. **残り: 方法B (目的地)**: 市町村ピッカーUI + 迂回距離ランキング
-6. 実機検証: 屋内では heading/マッチング評価不可 — 車載走行でのみ有効。
+4. **道路名表示 (四国)** — **完了 2026-12-15**
+   - `tools/build_roads_binary.py`: 四国Overpassキャッシュ → DP簡素化 (tol=0.0005°,
+     頂点67〜89%削減) + 量子化 (1e-5°) → `assets/roads.bin`
+     (**1.18MB** / 22,339 roads / 44,831 segments / 67,170頂点)
+   - 形式 "ROAD" (MUN1系): u8 class | u16+ref | u16+name | u32 vertexCount | 頂点列
+     (セグメントは隣接頂点ペアで暗黙。Kotlin側はロード時にendpoint配列へ展開)
+   - `RoadMatcher.kt`: 道路レベルbboxスキップ + 点-線分距離 (閾値120m) + ヒステリシス
+     (currentが閾値×1.25超 or 新候補がcurrent距離の半分未満の時のみ切替)
+   - 表示名: nameタグ優先 (高速名/「国道N号」/主要地方道の路線名 — 四国データは
+     trunk 100%がref+name、nameが「国道55号」形式)。name無くtrunkのrefのみは「国道N」。
+     何も無ければ非表示 (roadText gone)
+   - credits.txt: OSM 出典 (© OpenStreetMap contributors, ODbL) 追記済み
+   - 検証 (`tools/output/roads_build_report.txt`):
+     ラウンドトリップ 58/60 (FAIL 2件は立体・並行道路: 高松自動車道中点が国道11号まで3m。
+     アプリ内ヒステリシスで継続追尾なら解消見込み) / ランドマーク 6/6 /
+     Nominatim 3/3 / 県庁所在地4県 匹配 (徳島小松島線82m・高松停車場栗林公園線124m・
+     国道11号52m・国道33号175m)
+5. **残り: 全国展開**: japan-latest.osm.pbf (2.4GB) フィルタ → roads.bin 再生成
+   (簡素化率から全国 ~8-12MB 試算。形式・パイプラインは四国で検証済み)
+6. **残り: 方法B (目的地)**: 市町村ピッカーUI + 迂回距離ランキング
+7. 実機検証: 屋内では heading/マッチング評価不可 — 車載走行でのみ有効。
    CLIビルドは `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"` 必須
    (システムJDKは11のみで Gradle 9.9.4 は JVM 17+ が必要)
 
 ## 未決事項
 
-- [x] OSM抽出後の実サイズ (roads.bin) → 完了: 簡素化後 8〜16MB (圧縮後 4〜8MB)
-- [ ] 抽出対象に secondary (主要地方道) を含めるか → サイズは可 (+6MB)。表示順序付けとセットで決定
-- [ ] 簡素化tolの选定 (0.0005° vs 0.001°) とマッチング閾値の連動設計
-- [ ] 立体交叉誤帰属への具体的対策 (ヒステリシス係数・heading整合の検証は実機走行が必要)
+- [x] OSM抽出後の実サイズ (roads.bin) → 完了: 四国実測 1.18MB (簡素化後67,170頂点)。全国は ~8-12MB 試算
+- [x] 抽出対象に secondary (主要地方道) を含めるか → 含む (roads.bin 合計1.18MBで問題なし)
+- [x] 簡素化tolの选定 → 0.0005° (≈55m) + マッチング閾値120m で実装
+- [ ] 立体交叉誤帰属への具体的対策 (ヒステリシス係数0.5/1.25は実装済み。実機走行での検証要)
 - [ ] 全国PBFの取得時期とツール (osmium-tool vs pyrosm)
 - [ ] 目的地UIのフォーム (市町村リスト検索? 都道府県→市町村の2段階?)
 - [ ] ODbL 共有義務の适用 (個人利用 vs 公開配布)

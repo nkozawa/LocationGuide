@@ -14,3 +14,10 @@ Wikidata クラス Q1187691「道の駅」+ P625座標 (2026-12-14エクスポ�
 出典: https://www.wikidata.org/wiki/Q1187691
 ライセンス: CC0 (出典明記は義務ではないが明記)
 - 前処理: tools/export_michinoeki_assets.py (座標重複排除など)
+
+道路データ (roads.bin) 出典:
+OpenStreetMap contributors (四国地域、Overpass API経由 2026-12-15抽出)
+出典: https://www.openstreetmap.org/copyright
+ライセンス: ODbL (派生データベース roads.bin もODbL条件の対象)
+- 前処理: tools/build_roads_binary.py (簡素化 tol=0.0005° + 量子化 1e-5°)
+- マッチング: RoadMatcher.kt (点-線分距離 閾値120m + ヒステリシス)
