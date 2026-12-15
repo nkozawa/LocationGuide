@@ -30,6 +30,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusView: TextView
     private lateinit var municipalityView: TextView
     private lateinit var roadView: TextView
+    private lateinit var driveView: TextView
     private lateinit var stationModeView: TextView
     private lateinit var station1View: TextView
     private lateinit var station23View: TextView
@@ -49,6 +50,9 @@ class MainActivity : AppCompatActivity() {
 
     @Volatile
     private var lastLocation: Location? = null
+
+    @Volatile
+    private var lastHeading: Double? = null
 
     // heading平滑化用の直近信頼フィックス (GPSリスナー=メインスレッド専用)
     private val headingHistory = ArrayDeque<Double>()
@@ -74,6 +78,7 @@ class MainActivity : AppCompatActivity() {
         statusView = findViewById(R.id.statusText)
         municipalityView = findViewById(R.id.municipalityText)
         roadView = findViewById(R.id.roadText)
+        driveView = findViewById(R.id.driveText)
         stationModeView = findViewById(R.id.stationModeText)
         station1View = findViewById(R.id.station1Text)
         station23View = findViewById(R.id.station23Text)
@@ -111,7 +116,7 @@ class MainActivity : AppCompatActivity() {
                 if (stations != null) {
                     station1View.text =
                         getString(R.string.station_loaded, stations.count)
-                    lastLocation?.let { updateStations(it) }
+                    lastLocation?.let { updateStations(it, lastHeading) }
                 } else {
                     station1View.setText(R.string.station_load_failed)
                 }
@@ -180,15 +185,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun onLocationFix(location: Location) {
         lastLocation = location
+        val heading = smoothHeading(location)
+        lastHeading = heading
+        driveView.text = formatDriveInfo(location, heading)
         gpsView.text = buildString {
             appendLine(getString(R.string.lat_lon, location.latitude, location.longitude))
             appendLine(getString(R.string.accuracy, location.accuracy))
-            appendLine(getString(R.string.altitude, location.altitude))
-            appendLine(getString(R.string.speed, location.speed))
             append(getString(R.string.provider_time, location.provider, timeFormat.format(Date(location.time))))
         }
         updateMunicipality(location)
-        updateStations(location)
+        updateStations(location, heading)
         updateRoads(location)
     }
 
@@ -210,15 +216,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateStations(location: Location) {
+    private fun updateStations(location: Location, headingDeg: Double?) {
         val current = stationLookup
         if (current == null) {
             station1View.setText(R.string.station_loading)
             return
         }
-        val heading = smoothHeading(location)
         executor.execute {
-            val results = current.query(location.longitude, location.latitude, heading)
+            val results = current.query(location.longitude, location.latitude, headingDeg)
             runOnUiThread { renderStations(results) }
         }
     }
@@ -247,6 +252,28 @@ class MainActivity : AppCompatActivity() {
             cosSum += cos(Math.toRadians(b))
         }
         return (Math.toDegrees(atan2(sinSum, cosSum)) + 360.0) % 360.0
+    }
+
+    private fun formatDriveInfo(location: Location, headingDeg: Double?): String {
+        val speed = if (location.speed >= 0) {
+            getString(R.string.drive_speed, location.speed * 3.6)
+        } else {
+            getString(R.string.drive_speed_na)
+        }
+        val alt = getString(R.string.drive_alt, location.altitude)
+        val head = if (headingDeg != null) {
+            getString(R.string.drive_heading, headingArrow(headingDeg), headingDeg)
+        } else {
+            ""
+        }
+        return "$speed  $alt$head"
+    }
+
+    /** 進行方向 (北=0) の8方向矢印 */
+    private fun headingArrow(deg: Double): String {
+        val arrows = arrayOf("↑", "↗", "→", "↘", "↓", "↙", "←", "↖")
+        val idx = (((Math.round(deg / 45.0) % 8) + 8) % 8).toInt()
+        return arrows[idx]
     }
 
     private fun renderStations(results: List<StationLookup.Candidate>) {
