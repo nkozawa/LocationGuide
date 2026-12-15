@@ -8,3 +8,9 @@ municipalities.bin について:
   簡素化 (許容誤差 ~0.0005度 ≈ 50m) + 座標量子化 (1e-5度 ≈ 1m) + 独自バイナリ形式
 - 既知のデータ欠損 (例: 香川県丸亀市北部中心部) はパッチ表で補完 (近似表示)
 - 検証レポート: tools/output/validation_report.txt
+
+道の駅データ (michinoeki.csv) 出典:
+Wikidata クラス Q1187691「道の駅」+ P625座標 (2026-12-14エクスポート)
+出典: https://www.wikidata.org/wiki/Q1187691
+ライセンス: CC0 (出典明記は義務ではないが明記)
+- 前処理: tools/export_michinoeki_assets.py (座標重複排除など)

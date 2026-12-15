@@ -18,12 +18,16 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var locationManager: LocationManager
     private lateinit var statusView: TextView
     private lateinit var municipalityView: TextView
+    private lateinit var stationView: TextView
     private lateinit var gpsView: TextView
     private lateinit var settingsButton: Button
 
@@ -33,7 +37,13 @@ class MainActivity : AppCompatActivity() {
     private var lookup: MunicipalityLookup? = null
 
     @Volatile
+    private var stationLookup: StationLookup? = null
+
+    @Volatile
     private var lastLocation: Location? = null
+
+    // heading平滑化用の直近信頼フィックス (GPSリスナー=メインスレッド専用)
+    private val headingHistory = ArrayDeque<Double>()
 
     private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
 
@@ -53,6 +63,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         statusView = findViewById(R.id.statusText)
         municipalityView = findViewById(R.id.municipalityText)
+        stationView = findViewById(R.id.stationText)
         gpsView = findViewById(R.id.gpsText)
         settingsButton = findViewById(R.id.btnSettings)
         locationManager = getSystemService(LocationManager::class.java)
@@ -74,6 +85,22 @@ class MainActivity : AppCompatActivity() {
                     lastLocation?.let { updateMunicipality(it) }
                 } else {
                     municipalityView.setText(R.string.municipality_load_failed)
+                }
+            }
+        }
+
+        executor.execute {
+            val stations = runCatching { StationLookup.load(this) }
+                .onFailure { android.util.Log.e("LocationGuide", "station load failed", it) }
+                .getOrNull()
+            stationLookup = stations
+            runOnUiThread {
+                if (stations != null) {
+                    stationView.text =
+                        getString(R.string.station_loaded, stations.count)
+                    lastLocation?.let { updateStations(it) }
+                } else {
+                    stationView.setText(R.string.station_load_failed)
                 }
             }
         }
@@ -137,6 +164,7 @@ class MainActivity : AppCompatActivity() {
             append(getString(R.string.provider_time, location.provider, timeFormat.format(Date(location.time))))
         }
         updateMunicipality(location)
+        updateStations(location)
     }
 
     private fun updateMunicipality(location: Location) {
@@ -155,6 +183,63 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun updateStations(location: Location) {
+        val current = stationLookup
+        if (current == null) {
+            stationView.setText(R.string.station_loading)
+            return
+        }
+        val heading = smoothHeading(location)
+        executor.execute {
+            val results = current.query(location.longitude, location.latitude, heading)
+            runOnUiThread {
+                stationView.text = formatStations(results)
+            }
+        }
+    }
+
+    /**
+     * heading平滑化: 直近の信頼フィックスの円移動平均。
+     * GPS bearingは低速・停止時無効 (速度>=3m/s, 精度<=100m, bearingfinite が信頼条件)。
+     * 条件を満たさないフィックスは履歴をクリアし、null (最寄モード) にフォールバック。
+     */
+    private fun smoothHeading(location: Location): Double? {
+        val reliable = location.hasBearing() &&
+            location.speed >= 3.0 &&
+            location.accuracy <= 100.0 &&
+            location.bearing.isFinite()
+        if (reliable) {
+            headingHistory.addLast(location.bearing.toDouble())
+            while (headingHistory.size > 5) headingHistory.removeFirst()
+        } else {
+            headingHistory.clear()
+        }
+        if (headingHistory.isEmpty()) return null
+        var sinSum = 0.0
+        var cosSum = 0.0
+        for (b in headingHistory) {
+            sinSum += sin(Math.toRadians(b))
+            cosSum += cos(Math.toRadians(b))
+        }
+        return (Math.toDegrees(atan2(sinSum, cosSum)) + 360.0) % 360.0
+    }
+
+    private fun formatStations(results: List<StationLookup.Candidate>): String {
+        if (results.isEmpty()) {
+            return getString(R.string.station_none, StationLookup.RADIUS_KM)
+        }
+        return buildString {
+            if (results.all { it.ahead }) {
+                appendLine(getString(R.string.station_ahead))
+            } else {
+                appendLine(getString(R.string.station_nearest))
+            }
+            results.forEachIndexed { i, c ->
+                appendLine(getString(R.string.station_line, i + 1, c.station.name, c.distanceKm))
+            }
+        }.trimEnd()
     }
 
     override fun onDestroy() {
