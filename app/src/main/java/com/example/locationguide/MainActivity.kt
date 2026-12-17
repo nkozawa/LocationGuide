@@ -142,6 +142,7 @@ class MainActivity : AppCompatActivity() {
         LocationGuideCache.onMunicipalityReady = null
         LocationGuideCache.onStationReady = null
         LocationGuideCache.onRoadReady = null
+        LocationGuideCache.onGeoidReady = null
         if (isListening) {
             runCatching { locationManager.removeUpdates(gpsListener) }
             isListening = false
@@ -283,6 +284,15 @@ class MainActivity : AppCompatActivity() {
                 val loc = LocationGuideCache.lastLocation
                 if (loc != null && LocationGuideCache.roadMatcher != null) {
                     updateRoads(loc)
+                }
+            }
+        }
+        LocationGuideCache.onGeoidReady = {
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                val loc = LocationGuideCache.lastLocation
+                if (loc != null) {
+                    renderDriveInfo(loc, LocationGuideCache.lastHeading, animateCompass = false)
                 }
             }
         }
@@ -448,10 +458,21 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.value_placeholder)
         }
 
-        altitudeValueText.text = if (location.hasAltitude()) {
-            String.format(Locale.US, "%.0f", location.altitude)
-        } else {
-            getString(R.string.value_placeholder)
+        // 標高 = GPS楕体高 − ジオイド高N (海抜)。ジオイド読込中は "--"、
+        // 読込失敗・範囲外は非補正値 (楕体高) にフォールバック。
+        altitudeValueText.text = when {
+            !location.hasAltitude() -> getString(R.string.value_placeholder)
+            else -> {
+                val n = LocationGuideCache.geoidLookup
+                    ?.geoidHeight(location.longitude, location.latitude)
+                when {
+                    n != null -> String.format(Locale.US, "%.0f", location.altitude - n)
+                    LocationGuideCache.geoidState == LocationGuideCache.LoadState.IDLE ||
+                        LocationGuideCache.geoidState == LocationGuideCache.LoadState.LOADING ->
+                        getString(R.string.value_placeholder)
+                    else -> String.format(Locale.US, "%.0f", location.altitude)
+                }
+            }
         }
 
         compassView.setHeading(headingDeg, animate = animateCompass)

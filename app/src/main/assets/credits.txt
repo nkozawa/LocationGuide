@@ -21,3 +21,15 @@ OpenStreetMap contributors (四国地域、Overpass API経由 2026-12-15抽出)
 ライセンス: ODbL (派生データベース roads.bin もODbL条件の対象)
 - 前処理: tools/build_roads_binary.py (簡素化 tol=0.0005° + 量子化 1e-5°)
 - マッチング: RoadMatcher.kt (点-線分距離 閾値120m + ヒステリシス)
+
+ジオイド高データ (geoid.bin) 出典:
+国土地理院「日本のジオイド2011 (Ver.2.2)」
+出典: https://www.gsi.go.jp/buturisokuchi/grageo_reference.html
+ライセンス: 国土地理院コンテンツ利用規約 (出典の明示が必要)
+- 注: ジオイド・モデルは基本測量の測量成果。研究・調査目的の利用は
+  出典明示のみで可能。本アプリを公開配布する場合は測量法第29条・第30条の
+  申請が必要となる → https://www.gsi.go.jp/buturisokuchi/grageo_geoidprocedure.html
+- 前処理: tools/build_geoid_binary.py (1/4ダウンサンプル + int16cm量子化、
+  最大補間誤差 ~0.09m、表示は1m単位)
+- 用途: GPS楕体高 (Location.getAltitude, WGS84楕円体面) →
+  正高度 (海抜) 換算: 海抜標高 = 楕体高 − ジオイド高N (日本では +30〜40m)

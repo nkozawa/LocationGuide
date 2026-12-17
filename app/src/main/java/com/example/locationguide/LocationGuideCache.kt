@@ -6,8 +6,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * 画面回転・昼夜テーマ切替時に大容量アセット (municipalities.bin / roads.bin / michinoeki.csv)
- * の再読み込みと直近表示状態の喪失を防ぐプロセスメモリキャッシュ。
+ * 画面回転・昼夜テーマ切替時に大容量アセット (municipalities.bin / roads.bin /
+ * michinoeki.csv / geoid.bin) の再読み込みと直近表示状態の喪失を防ぐプロセスメモリキャッシュ。
  *
  * RoadMatcher のヒステリシス状態は単一スレッドの executor からのみアクセスする。
  */
@@ -28,9 +28,13 @@ object LocationGuideCache {
     @Volatile var roadState = LoadState.IDLE
     @Volatile var roadMatcher: RoadMatcher? = null
 
+    @Volatile var geoidState = LoadState.IDLE
+    @Volatile var geoidLookup: GeoidLookup? = null
+
     @Volatile var onMunicipalityReady: (() -> Unit)? = null
     @Volatile var onStationReady: (() -> Unit)? = null
     @Volatile var onRoadReady: (() -> Unit)? = null
+    @Volatile var onGeoidReady: (() -> Unit)? = null
 
     // 直近の表示状態 (メインスレッドで読み書き)
     var lastLocation: Location? = null
@@ -48,6 +52,7 @@ object LocationGuideCache {
         municipalityState = LoadState.LOADING
         stationState = LoadState.LOADING
         roadState = LoadState.LOADING
+        geoidState = LoadState.LOADING
 
         executor.execute {
             val loaded = runCatching { MunicipalityLookup.load(appContext) }
@@ -74,6 +79,15 @@ object LocationGuideCache {
             roadMatcher = loaded
             roadState = if (loaded != null) LoadState.LOADED else LoadState.FAILED
             onRoadReady?.invoke()
+        }
+
+        executor.execute {
+            val loaded = runCatching { GeoidLookup.load(appContext) }
+                .onFailure { android.util.Log.e("LocationGuide", "geoid load failed", it) }
+                .getOrNull()
+            geoidLookup = loaded
+            geoidState = if (loaded != null) LoadState.LOADED else LoadState.FAILED
+            onGeoidReady?.invoke()
         }
     }
 }

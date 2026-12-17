@@ -1,0 +1,36 @@
+geoid.bin build report (日本のジオイド2011 Ver.2.2)
+============================================================
+
+source: data/raw/gsigeo2011_ver2_2.zip
+  (地理院 https://www.gsi.go.jp/common/000275008.zip)
+header: ['20.00000', '120.00000', '0.016667', '0.025000', '1801', '1201', '1', 'ver2.2']
+
+full grid : 1801x1201 (dLat=1', dLon=1.5', lat 20-50N, lon 120-150E)
+downsample: 451x301 (step=4 node sampling, dLat=0.0667deg, dLon=0.1000deg)
+quantize  : int16 cm (nodata=-32768, error <= 0.005 m)
+output    : /Users/kozawa/src/LocationGuide/app/src/main/assets/geoid.bin (271,550 bytes)
+
+verification:
+  max downsample interp error (300 random pts): 0.0887 m
+  max roundtrip error vs full grid: 0.0897 m
+  (display is 1 m resolution → error budget is ample)
+
+landmark geoid heights (full-grid bilinear, m):
+  高松市役所                lon= 134.0442 lat= 34.3403 N= +36.69  downsampled= +36.69
+  宇多津 (テストエリア)         lon= 133.7756 lat= 34.3272 N= +36.19  downsampled= +36.20
+  丸亀                   lon= 133.7960 lat= 34.2900 N= +36.31  downsampled= +36.31
+  松山                   lon= 132.7667 lat= 33.8392 N= +33.49  downsampled= +33.54
+  高知                   lon= 133.4527 lat= 33.5669 N= +36.47  downsampled= +36.49
+  徳島                   lon= 134.5471 lat= 34.0703 N= +36.90  downsampled= +36.91
+  東京駅                  lon= 139.7671 lat= 35.6812 N= +36.66  downsampled= +36.67
+  名古屋                  lon= 136.9066 lat= 35.1815 N= +38.06  downsampled= +38.06
+  大阪                   lon= 135.5023 lat= 34.6937 N= +37.49  downsampled= +37.50
+  札幌                   lon= 141.3500 lat= 43.0600 N= +31.98  downsampled= +31.99
+  那覇                   lon= 127.6800 lat= 26.2100 N= +31.46  downsampled= +31.46
+  富士山頂                 lon= 138.7274 lat= 35.3606 N= +42.51  downsampled= +42.51
+
+license note:
+  測量成果 (基本測量)。研究・調査目的は出典明示のみで利用可
+  (地理院コンテンツ利用規約)。アプリを公開配布する場合は
+  測量法第29条・第30条の申請が必要 →
+  https://www.gsi.go.jp/buturisokuchi/grageo_geoidprocedure.html
