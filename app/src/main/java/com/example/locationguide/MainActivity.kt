@@ -624,7 +624,9 @@ class MainActivity : AppCompatActivity() {
     /**
      * heading平滑化: 直近の信頼フィックスの円移動平均。
      * GPS bearingは低速・停止時無効 (速度>=3m/s, 精度<=100m, bearingが有限値が信頼条件)。
-     * 条件を満たさないフィックスは履歴をクリアし、null (最寄モード) にフォールバック。
+     * 条件を満たさないフィックスでも最後の既知方角を保持する (信号停止時の表示など)。
+     * 走行再開時は履歴を再構築してすぐに新しい方向へ追従する。
+     * 信頼フィックスが一度もない場合は null (最寄モード)。
      */
     private fun smoothHeading(location: Location): Double? {
         val history = LocationGuideCache.headingHistory
@@ -633,10 +635,15 @@ class MainActivity : AppCompatActivity() {
             location.accuracy <= 100.0 &&
             location.bearing.isFinite()
         if (reliable) {
+            if (LocationGuideCache.headingStale) {
+                // 停止・glitch後: 新しいbearingから再構築 (信号で曲げた後の平均ズレ防止)
+                history.clear()
+                LocationGuideCache.headingStale = false
+            }
             history.addLast(location.bearing.toDouble())
             while (history.size > 5) history.removeFirst()
         } else {
-            history.clear()
+            LocationGuideCache.headingStale = true
         }
         if (history.isEmpty()) return null
         var sinSum = 0.0

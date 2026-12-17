@@ -36,6 +36,7 @@ object LocationGuideCache {
     var lastLocation: Location? = null
     var lastHeading: Double? = null
     val headingHistory = ArrayDeque<Double>()
+    var headingStale = false // 前回の信頼フィックス以降に非信頼フィックスがあったか (走行再開時の履歴再構築用)
     var lastMunicipality: MunicipalityLookup.Result? = null
     var lastRoadMatch: RoadMatcher.RoadMatch? = null
     var lastStations: List<StationLookup.Candidate>? = null
