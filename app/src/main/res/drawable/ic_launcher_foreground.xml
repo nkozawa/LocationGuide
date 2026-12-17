@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Soft Drop Shadow Behind Shield -->
+    <path
+        android:fillColor="#3A04101E"
+        android:pathData="M30.8,37.8C32.4,34.0 37.5,32.2 54.0,32.2C70.5,32.2 75.6,34.0 77.2,37.8C78.8,41.6 76.5,49.4 67.5,65.2C60.5,77.4 57.5,82.4 54.0,82.4C50.5,82.4 47.5,77.4 40.5,65.2C31.5,49.4 29.2,41.6 30.8,37.8Z" />
+
+    <!-- Clipped Interior of Japanese National Route Shield (おにぎり標識) -->
+    <group>
+        <clip-path android:pathData="M30.8,35.6C32.4,31.8 37.5,30.0 54.0,30.0C70.5,30.0 75.6,31.8 77.2,35.6C78.8,39.4 76.5,47.2 67.5,63.0C60.5,75.2 57.5,80.2 54.0,80.2C50.5,80.2 47.5,75.2 40.5,63.0C31.5,47.2 29.2,39.4 30.8,35.6Z" />
+
+        <!-- Route Blue Shield Fill -->
+        <path android:pathData="M24,26h60v58h-60z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="54"
+                    android:endY="80"
+                    android:startX="54"
+                    android:startY="30"
+                    android:type="linear">
+                    <item
+                        android:color="#2176D2"
+                        android:offset="0.0" />
+                    <item
+                        android:color="#155BB0"
+                        android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Emerald Green Lower Horizon Accent (Expressway & Michi-no-Eki Green) -->
+        <path
+            android:fillColor="#16A361"
+            android:pathData="M24,62Q54,54 84,62L84,84L24,84Z" />
+
+        <!-- Subtle Highlight Band on Horizon Curve -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M24,62Q54,54 84,62"
+            android:strokeColor="#55FFFFFF"
+            android:strokeWidth="1.2" />
+
+        <!-- Subtle Center Road Dash at Bottom Tip -->
+        <path
+            android:fillColor="#99FFFFFF"
+            android:pathData="M52.8,64.5h2.4l0.6,6.5h-3.6z" />
+    </group>
+
+    <!-- Crisp White Route Shield Rim -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M30.8,35.6C32.4,31.8 37.5,30.0 54.0,30.0C70.5,30.0 75.6,31.8 77.2,35.6C78.8,39.4 76.5,47.2 67.5,63.0C60.5,75.2 57.5,80.2 54.0,80.2C50.5,80.2 47.5,75.2 40.5,63.0C31.5,47.2 29.2,39.4 30.8,35.6Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.0" />
+
+    <!-- Navigation Pointer Shadow -->
+    <path
+        android:fillColor="#30071A30"
+        android:pathData="M54.0,39.4L65.2,62.4L54.0,57.2L42.8,62.4Z" />
+
+    <!-- Bold Pure White Navigation Arrow -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54.0,37.8L65.0,60.8L54.0,55.6L43.0,60.8Z" />
+
+    <!-- Subtle Right-Facet Shading on Arrow for Crisp Depth -->
+    <path
+        android:fillColor="#180F2942"
+        android:pathData="M54.0,37.8L65.0,60.8L54.0,55.6Z" />
+</vector>

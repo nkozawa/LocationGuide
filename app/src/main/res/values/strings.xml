@@ -1,31 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">LocationGuide</string>
-    <string name="waiting">GPS待機中…</string>
+    <string name="waiting">GPS 待機中…</string>
     <string name="no_fix">位置情報未取得</string>
     <string name="permission_denied">位置情報の許可が必要です</string>
+    <string name="grant_permission">許可する</string>
     <string name="gps_disabled">位置情報サービスがオフです</string>
-    <string name="open_location_settings">位置情報設定を開く</string>
-    <string name="provider_list">プロバイダ: %1$s</string>
-    <string name="lat_lon">緯度: %1$.6f\n経度: %2$.6f</string>
-    <string name="accuracy">精度: %1$.0f m</string>
-    <string name="provider_time">[%2$s] %1$s</string>
-    <string name="drive_speed">%1$.0f km/h</string>
-    <string name="drive_speed_na">-- km/h</string>
-    <string name="drive_alt">標高 %1$.0f m</string>
-    <string name="drive_heading">  %1$s %2$.0f°</string>
-    <string name="municipality_loading">市町村データ読み込み中…</string>
-    <string name="municipality_loaded">市町村データ読み込み済み (%1$dコード)</string>
-    <string name="municipality_load_failed">市町村データの読み込みに失敗</string>
-    <string name="municipality_format">%1$s</string>
-    <string name="municipality_approx">%1$s (近似)</string>
+    <string name="open_location_settings">設定を開く</string>
+
+    <!-- Status Bar -->
+    <string name="status_listening">%1$s 待機中…</string>
+    <string name="status_active">%1$s 測位中</string>
+    <string name="provider_gps">GPS</string>
+    <string name="provider_network">ネットワーク</string>
+    <string name="theme_day">昼</string>
+    <string name="theme_night">夜</string>
+    <string name="toggle_theme_desc">昼夜表示を切り替え</string>
+
+    <!-- Location Hero -->
+    <string name="municipality_loading">データ読込中…</string>
+    <string name="municipality_ready">測位待機中</string>
+    <string name="municipality_load_failed">市町村データ読込失敗</string>
+    <string name="municipality_approx_tag">近似</string>
     <string name="municipality_none">データ範囲外</string>
+
+    <!-- Driving Telemetry -->
+    <string name="label_speed">速度</string>
+    <string name="label_altitude">標高</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_meter">m</string>
+    <string name="unit_km">km</string>
+    <string name="value_placeholder">--</string>
+    <string name="heading_deg_format">%1$.0f°</string>
+
+    <!-- Roadside Stations -->
+    <string name="label_stations">道の駅</string>
     <string name="station_loading">道の駅データ読み込み中…</string>
     <string name="station_load_failed">道の駅データの読み込みに失敗</string>
-    <string name="station_loaded">道の駅データ読み込み済み (%1$d駅)</string>
-    <string name="station_ahead">先</string>
-    <string name="station_nearest">最寄</string>
-    <string name="station_line">%1$d. %2$s  %3$.1f km</string>
-    <string name="station_line1">%1$s\n%2$.1f km</string>
-    <string name="station_none">%1$.0f km 以内になし</string>
+    <string name="station_loaded">測位待機中（全国 %1$,d 駅）</string>
+    <string name="station_ahead">進行方向</string>
+    <string name="station_nearest">最寄り</string>
+    <string name="station_dist_num">%1$.1f</string>
+    <string name="station_dist_km">%1$.1f km</string>
+    <string name="station_none">%1$.0f km 以内に道の駅はありません</string>
+
+    <!-- GPS Footer -->
+    <string name="gps_coords_format">%1$.6f°%2$s  %3$.6f°%4$s</string>
+    <string name="gps_meta_format">精度 ±%1$.0f m  ·  %2$s  ·  %3$s</string>
 </resources>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Screen & Surfaces (Day Mode) -->
+    <color name="bg_screen">#EEF2F6</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="bg_card_stroke">#DCE4EE</color>
+    <color name="bg_footer">#E4EBF3</color>
+    <color name="bg_footer_stroke">#D2DCE8</color>
+    <color name="bg_theme_btn">#FFFFFF</color>
+    <color name="bg_theme_btn_pressed">#E2E8F0</color>
+    <color name="divider_subtle">#E8EEF5</color>
+
+    <!-- Hero Location Card (Japanese Road Sign Deep Navy) -->
+    <color name="hero_gradient_start">#0D2742</color>
+    <color name="hero_gradient_end">#18426B</color>
+    <color name="hero_stroke">#285886</color>
+    <color name="hero_prefecture">#9CC8F2</color>
+    <color name="hero_title">#FFFFFF</color>
+    <color name="hero_subtitle">#C8DFEE</color>
+
+    <!-- Road Badges -->
+    <color name="road_motorway_bg">#0E8A4B</color>
+    <color name="road_trunk_bg">#1565C0</color>
+    <color name="road_other_bg">#284B70</color>
+    <color name="road_badge_stroke">#66FFFFFF</color>
+    <color name="road_badge_text">#FFFFFF</color>
+
+    <!-- Approx Badge -->
+    <color name="approx_bg">#33F59E0B</color>
+    <color name="approx_stroke">#80F59E0B</color>
+    <color name="approx_text">#FDE68A</color>
+
+    <!-- Typography -->
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_muted">#64748B</color>
+
+    <!-- Instrument Accents -->
+    <color name="accent_speed">#1565C0</color>
+    <color name="accent_altitude">#0F766E</color>
+    <color name="compass_ring_bg">#F4F7FB</color>
+    <color name="compass_ring_stroke">#CBD5E1</color>
+    <color name="compass_tick">#94A3B8</color>
+    <color name="compass_north">#DC2626</color>
+    <color name="compass_pointer">#1565C0</color>
+    <color name="compass_pointer_inactive">#94A3B8</color>
+
+    <!-- Michi-no-Eki (Roadside Station) -->
+    <color name="station_accent">#147A4B</color>
+    <color name="station_spotlight_bg">#EFFAF4</color>
+    <color name="station_spotlight_stroke">#BEE5D0</color>
+    <color name="station_mode_ahead_bg">#147A4B</color>
+    <color name="station_mode_nearest_bg">#475569</color>
+    <color name="station_mode_text">#FFFFFF</color>
+    <color name="rank_primary_bg">#147A4B</color>
+    <color name="rank_primary_text">#FFFFFF</color>
+    <color name="rank_secondary_bg">#E2E8F0</color>
+    <color name="rank_secondary_text">#334155</color>
+
+    <!-- Status & Alerts -->
+    <color name="status_active">#16A34A</color>
+    <color name="status_waiting">#D97706</color>
+    <color name="status_error">#DC2626</color>
+    <color name="alert_bg">#FEF3C7</color>
+    <color name="alert_stroke">#F59E0B</color>
+    <color name="alert_text">#92400E</color>
+    <color name="alert_btn_bg">#D97706</color>
+    <color name="alert_btn_text">#FFFFFF</color>
+</resources>

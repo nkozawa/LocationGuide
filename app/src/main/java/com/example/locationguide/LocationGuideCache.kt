@@ -1,0 +1,78 @@
+package com.example.locationguide
+
+import android.content.Context
+import android.location.Location
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * 画面回転・昼夜テーマ切替時に大容量アセット (municipalities.bin / roads.bin / michinoeki.csv)
+ * の再読み込みと直近表示状態の喪失を防ぐプロセスメモリキャッシュ。
+ *
+ * RoadMatcher のヒステリシス状態は単一スレッドの executor からのみアクセスする。
+ */
+object LocationGuideCache {
+
+    enum class LoadState { IDLE, LOADING, LOADED, FAILED }
+
+    val executor = Executors.newSingleThreadExecutor()
+
+    private val loadStarted = AtomicBoolean(false)
+
+    @Volatile var municipalityState = LoadState.IDLE
+    @Volatile var municipalityLookup: MunicipalityLookup? = null
+
+    @Volatile var stationState = LoadState.IDLE
+    @Volatile var stationLookup: StationLookup? = null
+
+    @Volatile var roadState = LoadState.IDLE
+    @Volatile var roadMatcher: RoadMatcher? = null
+
+    @Volatile var onMunicipalityReady: (() -> Unit)? = null
+    @Volatile var onStationReady: (() -> Unit)? = null
+    @Volatile var onRoadReady: (() -> Unit)? = null
+
+    // 直近の表示状態 (メインスレッドで読み書き)
+    var lastLocation: Location? = null
+    var lastHeading: Double? = null
+    val headingHistory = ArrayDeque<Double>()
+    var lastMunicipality: MunicipalityLookup.Result? = null
+    var lastRoadMatch: RoadMatcher.RoadMatch? = null
+    var lastStations: List<StationLookup.Candidate>? = null
+
+    fun ensureLoaded(context: Context) {
+        if (!loadStarted.compareAndSet(false, true)) return
+        val appContext = context.applicationContext
+
+        municipalityState = LoadState.LOADING
+        stationState = LoadState.LOADING
+        roadState = LoadState.LOADING
+
+        executor.execute {
+            val loaded = runCatching { MunicipalityLookup.load(appContext) }
+                .onFailure { android.util.Log.e("LocationGuide", "municipality load failed", it) }
+                .getOrNull()
+            municipalityLookup = loaded
+            municipalityState = if (loaded != null) LoadState.LOADED else LoadState.FAILED
+            onMunicipalityReady?.invoke()
+        }
+
+        executor.execute {
+            val loaded = runCatching { StationLookup.load(appContext) }
+                .onFailure { android.util.Log.e("LocationGuide", "station load failed", it) }
+                .getOrNull()
+            stationLookup = loaded
+            stationState = if (loaded != null) LoadState.LOADED else LoadState.FAILED
+            onStationReady?.invoke()
+        }
+
+        executor.execute {
+            val loaded = runCatching { RoadMatcher.load(appContext) }
+                .onFailure { android.util.Log.e("LocationGuide", "road load failed", it) }
+                .getOrNull()
+            roadMatcher = loaded
+            roadState = if (loaded != null) LoadState.LOADED else LoadState.FAILED
+            onRoadReady?.invoke()
+        }
+    }
+}

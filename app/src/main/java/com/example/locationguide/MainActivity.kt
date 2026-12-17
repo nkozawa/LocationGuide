@@ -4,6 +4,8 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -11,51 +13,78 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.view.WindowManager
-import android.widget.Button
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.Executors
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var locationManager: LocationManager
-    private lateinit var statusView: TextView
-    private lateinit var municipalityView: TextView
-    private lateinit var roadView: TextView
-    private lateinit var driveView: TextView
-    private lateinit var stationModeView: TextView
-    private lateinit var station1View: TextView
-    private lateinit var station23View: TextView
-    private lateinit var gpsView: TextView
-    private lateinit var settingsButton: Button
 
-    private val executor = Executors.newSingleThreadExecutor()
+    // Top bar & Alert
+    private lateinit var rootContainer: View
+    private lateinit var statusDot: View
+    private lateinit var statusText: TextView
+    private lateinit var btnThemeToggle: View
+    private lateinit var themeIcon: ImageView
+    private lateinit var themeLabel: TextView
+    private lateinit var alertBanner: View
+    private lateinit var alertMessageText: TextView
+    private lateinit var btnSettings: TextView
 
-    @Volatile
-    private var lookup: MunicipalityLookup? = null
+    // Hero Location
+    private lateinit var prefectureText: TextView
+    private lateinit var municipalityApproxBadge: TextView
+    private lateinit var municipalityText: TextView
+    private lateinit var roadBadgeContainer: View
+    private lateinit var roadIcon: ImageView
+    private lateinit var roadText: TextView
 
-    @Volatile
-    private var stationLookup: StationLookup? = null
+    // Driving Telemetry
+    private lateinit var speedValueText: TextView
+    private lateinit var compassView: CompassView
+    private lateinit var headingDirText: TextView
+    private lateinit var headingDegText: TextView
+    private lateinit var altitudeValueText: TextView
 
-    @Volatile
-    private var roadMatcher: RoadMatcher? = null
+    // Roadside Stations
+    private lateinit var stationModeBadge: View
+    private lateinit var stationModeIcon: ImageView
+    private lateinit var stationModeText: TextView
+    private lateinit var stationStatusText: TextView
+    private lateinit var stationListContainer: View
+    private lateinit var station1NameText: TextView
+    private lateinit var station1DistText: TextView
+    private lateinit var stationDivider12: View
+    private lateinit var station2Row: View
+    private lateinit var station2NameText: TextView
+    private lateinit var station2DistText: TextView
+    private lateinit var stationDivider23: View
+    private lateinit var station3Row: View
+    private lateinit var station3NameText: TextView
+    private lateinit var station3DistText: TextView
 
-    @Volatile
-    private var lastLocation: Location? = null
+    // GPS Footer
+    private lateinit var gpsCoordsText: TextView
+    private lateinit var gpsMetaText: TextView
 
-    @Volatile
-    private var lastHeading: Double? = null
-
-    // heading平滑化用の直近信頼フィックス (GPSリスナー=メインスレッド専用)
-    private val headingHistory = ArrayDeque<Double>()
+    private var isListening = false
+    private var activeProviderLabel: String = ""
+    private var alertIsPermission = false
 
     private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
 
@@ -64,77 +93,265 @@ class MainActivity : AppCompatActivity() {
             if (grants.values.any { it }) {
                 startListening()
             } else {
-                statusView.setText(R.string.permission_denied)
+                showPermissionDeniedState()
             }
         }
 
     private val gpsListener = LocationListener { location -> onLocationFix(location) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        applySavedNightMode()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
         // 走行中表示: アプリが表示されている間だけ画面を常時オンにする (許可不要)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        statusView = findViewById(R.id.statusText)
-        municipalityView = findViewById(R.id.municipalityText)
-        roadView = findViewById(R.id.roadText)
-        driveView = findViewById(R.id.driveText)
-        stationModeView = findViewById(R.id.stationModeText)
-        station1View = findViewById(R.id.station1Text)
-        station23View = findViewById(R.id.station23Text)
-        gpsView = findViewById(R.id.gpsText)
-        settingsButton = findViewById(R.id.btnSettings)
+
+        bindViews()
+        setupSystemBarsAndInsets()
+        setupThemeToggle()
+
         locationManager = getSystemService(LocationManager::class.java)
 
-        settingsButton.setOnClickListener {
-            startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-        }
-
-        executor.execute {
-            val loaded = runCatching { MunicipalityLookup.load(this) }
-                .onFailure { android.util.Log.e("LocationGuide", "municipality load failed", it) }
-                .getOrNull()
-            lookup = loaded
-            runOnUiThread {
-                if (loaded != null) {
-                    municipalityView.text =
-                        getString(R.string.municipality_loaded, loaded.municipalityCount)
-                    // 読み込み完了前に取得済みの位置があれば市町村判定を実行
-                    lastLocation?.let { updateMunicipality(it) }
-                } else {
-                    municipalityView.setText(R.string.municipality_load_failed)
-                }
+        btnSettings.setOnClickListener {
+            if (alertIsPermission) {
+                requestLocationPermissionIfNeeded()
+            } else {
+                startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
             }
         }
 
-        executor.execute {
-            val stations = runCatching { StationLookup.load(this) }
-                .onFailure { android.util.Log.e("LocationGuide", "station load failed", it) }
-                .getOrNull()
-            stationLookup = stations
-            runOnUiThread {
-                if (stations != null) {
-                    station1View.text =
-                        getString(R.string.station_loaded, stations.count)
-                    lastLocation?.let { updateStations(it, lastHeading) }
-                } else {
-                    station1View.setText(R.string.station_load_failed)
-                }
-            }
-        }
-
-        executor.execute {
-            val matcher = runCatching { RoadMatcher.load(this) }
-                .onFailure { android.util.Log.e("LocationGuide", "road load failed", it) }
-                .getOrNull()
-            roadMatcher = matcher
-            if (matcher != null) {
-                runOnUiThread { lastLocation?.let { updateRoads(it) } }
-            }
-            // 読み込み失敗時はroadTextをgoneのまま (道路名は補助情報のため黙って降级)
-        }
+        // プロセスキャッシュからの即座復元 + 初回ロード起動
+        registerCacheCallbacks()
+        LocationGuideCache.ensureLoaded(this)
+        restoreCachedState()
 
         requestLocationPermissionIfNeeded()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 位置情報設定画面から戻った際に自動で測位を再開
+        if (!isListening && hasLocationPermission()) {
+            startListening()
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        LocationGuideCache.onMunicipalityReady = null
+        LocationGuideCache.onStationReady = null
+        LocationGuideCache.onRoadReady = null
+        if (isListening) {
+            runCatching { locationManager.removeUpdates(gpsListener) }
+            isListening = false
+        }
+    }
+
+    private fun bindViews() {
+        rootContainer = findViewById(R.id.rootContainer)
+        statusDot = findViewById(R.id.statusDot)
+        statusText = findViewById(R.id.statusText)
+        btnThemeToggle = findViewById(R.id.btnThemeToggle)
+        themeIcon = findViewById(R.id.themeIcon)
+        themeLabel = findViewById(R.id.themeLabel)
+        alertBanner = findViewById(R.id.alertBanner)
+        alertMessageText = findViewById(R.id.alertMessageText)
+        btnSettings = findViewById(R.id.btnSettings)
+
+        prefectureText = findViewById(R.id.prefectureText)
+        municipalityApproxBadge = findViewById(R.id.municipalityApproxBadge)
+        municipalityText = findViewById(R.id.municipalityText)
+        roadBadgeContainer = findViewById(R.id.roadBadgeContainer)
+        roadIcon = findViewById(R.id.roadIcon)
+        roadText = findViewById(R.id.roadText)
+
+        speedValueText = findViewById(R.id.speedValueText)
+        compassView = findViewById(R.id.compassView)
+        headingDirText = findViewById(R.id.headingDirText)
+        headingDegText = findViewById(R.id.headingDegText)
+        altitudeValueText = findViewById(R.id.altitudeValueText)
+
+        stationModeBadge = findViewById(R.id.stationModeBadge)
+        stationModeIcon = findViewById(R.id.stationModeIcon)
+        stationModeText = findViewById(R.id.stationModeText)
+        stationStatusText = findViewById(R.id.stationStatusText)
+        stationListContainer = findViewById(R.id.stationListContainer)
+        station1NameText = findViewById(R.id.station1NameText)
+        station1DistText = findViewById(R.id.station1DistText)
+        stationDivider12 = findViewById(R.id.stationDivider12)
+        station2Row = findViewById(R.id.station2Row)
+        station2NameText = findViewById(R.id.station2NameText)
+        station2DistText = findViewById(R.id.station2DistText)
+        stationDivider23 = findViewById(R.id.stationDivider23)
+        station3Row = findViewById(R.id.station3Row)
+        station3NameText = findViewById(R.id.station3NameText)
+        station3DistText = findViewById(R.id.station3DistText)
+
+        gpsCoordsText = findViewById(R.id.gpsCoordsText)
+        gpsMetaText = findViewById(R.id.gpsMetaText)
+    }
+
+    private fun setupSystemBarsAndInsets() {
+        val isNight = isNightModeActive()
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = !isNight
+        controller.isAppearanceLightNavigationBars = !isNight
+
+        val baseLeft = rootContainer.paddingLeft
+        val baseTop = rootContainer.paddingTop
+        val baseRight = rootContainer.paddingRight
+        val baseBottom = rootContainer.paddingBottom
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            view.setPadding(
+                baseLeft + bars.left,
+                baseTop + bars.top,
+                baseRight + bars.right,
+                baseBottom + bars.bottom,
+            )
+            insets
+        }
+    }
+
+    private fun applySavedNightMode() {
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        val saved = prefs.getInt(KEY_NIGHT_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        if (AppCompatDelegate.getDefaultNightMode() != saved) {
+            AppCompatDelegate.setDefaultNightMode(saved)
+        }
+    }
+
+    private fun isNightModeActive(): Boolean {
+        val uiMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return uiMode == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    private fun setupThemeToggle() {
+        val isNight = isNightModeActive()
+        if (isNight) {
+            themeIcon.setImageResource(R.drawable.ic_sun)
+            themeLabel.setText(R.string.theme_day)
+        } else {
+            themeIcon.setImageResource(R.drawable.ic_moon)
+            themeLabel.setText(R.string.theme_night)
+        }
+
+        btnThemeToggle.setOnClickListener {
+            val nextMode = if (isNightModeActive()) {
+                AppCompatDelegate.MODE_NIGHT_NO
+            } else {
+                AppCompatDelegate.MODE_NIGHT_YES
+            }
+            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .edit()
+                .putInt(KEY_NIGHT_MODE, nextMode)
+                .apply()
+            AppCompatDelegate.setDefaultNightMode(nextMode)
+        }
+    }
+
+    private fun registerCacheCallbacks() {
+        LocationGuideCache.onMunicipalityReady = {
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                val loc = LocationGuideCache.lastLocation
+                if (loc != null && LocationGuideCache.municipalityLookup != null) {
+                    updateMunicipality(loc)
+                } else {
+                    renderMunicipalityIdleState()
+                }
+            }
+        }
+        LocationGuideCache.onStationReady = {
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                val loc = LocationGuideCache.lastLocation
+                if (loc != null && LocationGuideCache.stationLookup != null) {
+                    updateStations(loc, LocationGuideCache.lastHeading)
+                } else {
+                    renderStationIdleState()
+                }
+            }
+        }
+        LocationGuideCache.onRoadReady = {
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                val loc = LocationGuideCache.lastLocation
+                if (loc != null && LocationGuideCache.roadMatcher != null) {
+                    updateRoads(loc)
+                }
+            }
+        }
+    }
+
+    private fun restoreCachedState() {
+        setStatusDotColor(R.color.status_waiting)
+
+        val loc = LocationGuideCache.lastLocation
+        val heading = LocationGuideCache.lastHeading
+        if (loc != null) {
+            renderDriveInfo(loc, heading, animateCompass = false)
+            renderGpsFooter(loc)
+        } else {
+            compassView.setHeading(null, animate = false)
+            headingDirText.setText(R.string.value_placeholder)
+            headingDegText.visibility = View.GONE
+        }
+
+        val muni = LocationGuideCache.lastMunicipality
+        if (muni != null) {
+            renderMunicipality(muni)
+        } else {
+            renderMunicipalityIdleState()
+        }
+
+        renderRoad(LocationGuideCache.lastRoadMatch)
+
+        val stations = LocationGuideCache.lastStations
+        if (stations != null) {
+            renderStations(stations)
+        } else {
+            renderStationIdleState()
+        }
+    }
+
+    private fun renderMunicipalityIdleState() {
+        prefectureText.visibility = View.GONE
+        municipalityApproxBadge.visibility = View.GONE
+        when (LocationGuideCache.municipalityState) {
+            LocationGuideCache.LoadState.LOADED -> municipalityText.setText(R.string.municipality_ready)
+            LocationGuideCache.LoadState.FAILED -> municipalityText.setText(R.string.municipality_load_failed)
+            else -> municipalityText.setText(R.string.municipality_loading)
+        }
+    }
+
+    private fun renderStationIdleState() {
+        stationModeBadge.visibility = View.GONE
+        stationListContainer.visibility = View.GONE
+        stationStatusText.visibility = View.VISIBLE
+        val loaded = LocationGuideCache.stationLookup
+        when {
+            loaded != null -> stationStatusText.text = getString(R.string.station_loaded, loaded.count)
+            LocationGuideCache.stationState == LocationGuideCache.LoadState.FAILED ->
+                stationStatusText.setText(R.string.station_load_failed)
+            else -> stationStatusText.setText(R.string.station_loading)
+        }
+    }
+
+    private fun hasLocationPermission(): Boolean {
+        val fine = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
+        return fine || coarse
     }
 
     private fun requestLocationPermissionIfNeeded() {
@@ -152,6 +369,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun showPermissionDeniedState() {
+        setStatusDotColor(R.color.status_error)
+        statusText.setText(R.string.permission_denied)
+        alertIsPermission = true
+        alertMessageText.setText(R.string.permission_denied)
+        btnSettings.setText(R.string.grant_permission)
+        alertBanner.visibility = View.VISIBLE
+    }
+
     @SuppressLint("MissingPermission")
     private fun startListening() {
         val providers = buildList {
@@ -164,158 +390,283 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (providers.isEmpty()) {
-            statusView.setText(R.string.gps_disabled)
-            settingsButton.visibility = Button.VISIBLE
+            setStatusDotColor(R.color.status_error)
+            statusText.setText(R.string.gps_disabled)
+            alertIsPermission = false
+            alertMessageText.setText(R.string.gps_disabled)
+            btnSettings.setText(R.string.open_location_settings)
+            alertBanner.visibility = View.VISIBLE
+            isListening = false
             return
         }
 
-        settingsButton.visibility = Button.GONE
-        statusView.text = getString(R.string.provider_list, providers.joinToString())
+        alertBanner.visibility = View.GONE
+        activeProviderLabel = providers.joinToString("・") { formatProviderName(it) }
+        if (LocationGuideCache.lastLocation != null) {
+            setStatusDotColor(R.color.status_active)
+            statusText.text = getString(R.string.status_active, activeProviderLabel)
+        } else {
+            setStatusDotColor(R.color.status_waiting)
+            statusText.text = getString(R.string.status_listening, activeProviderLabel)
+        }
 
+        isListening = true
         for (provider in providers) {
             runCatching {
                 locationManager.requestLocationUpdates(provider, 1000L, 0f, gpsListener)
             }
             val lastKnown = runCatching { locationManager.getLastKnownLocation(provider) }.getOrNull()
             if (lastKnown != null) {
-                onLocationFix(lastKnown)
-            }
-        }
-    }
-
-    private fun onLocationFix(location: Location) {
-        lastLocation = location
-        val heading = smoothHeading(location)
-        lastHeading = heading
-        driveView.text = formatDriveInfo(location, heading)
-        gpsView.text = buildString {
-            appendLine(getString(R.string.lat_lon, location.latitude, location.longitude))
-            appendLine(getString(R.string.accuracy, location.accuracy))
-            append(getString(R.string.provider_time, location.provider, timeFormat.format(Date(location.time))))
-        }
-        updateMunicipality(location)
-        updateStations(location, heading)
-        updateRoads(location)
-    }
-
-    private fun updateMunicipality(location: Location) {
-        val current = lookup
-        if (current == null) {
-            municipalityView.setText(R.string.municipality_loading)
-            return
-        }
-        executor.execute {
-            val result = current.lookup(location.longitude, location.latitude)
-            runOnUiThread {
-                municipalityView.text = when {
-                    result.code == null -> getString(R.string.municipality_none)
-                    result.exact -> getString(R.string.municipality_format, result.name)
-                    else -> getString(R.string.municipality_approx, result.name)
+                val cached = LocationGuideCache.lastLocation
+                if (cached == null || lastKnown.time >= cached.time) {
+                    onLocationFix(lastKnown)
                 }
             }
         }
     }
 
-    private fun updateStations(location: Location, headingDeg: Double?) {
-        val current = stationLookup
+    private fun onLocationFix(location: Location) {
+        LocationGuideCache.lastLocation = location
+        val heading = smoothHeading(location)
+        LocationGuideCache.lastHeading = heading
+
+        setStatusDotColor(R.color.status_active)
+        val providerLabel = activeProviderLabel.ifEmpty { formatProviderName(location.provider) }
+        statusText.text = getString(R.string.status_active, providerLabel)
+
+        renderDriveInfo(location, heading, animateCompass = true)
+        renderGpsFooter(location)
+        updateMunicipality(location)
+        updateStations(location, heading)
+        updateRoads(location)
+    }
+
+    private fun renderDriveInfo(location: Location, headingDeg: Double?, animateCompass: Boolean) {
+        speedValueText.text = if (location.speed >= 0f) {
+            String.format(Locale.US, "%.0f", location.speed * 3.6)
+        } else {
+            getString(R.string.value_placeholder)
+        }
+
+        altitudeValueText.text = if (location.hasAltitude()) {
+            String.format(Locale.US, "%.0f", location.altitude)
+        } else {
+            getString(R.string.value_placeholder)
+        }
+
+        compassView.setHeading(headingDeg, animate = animateCompass)
+        if (headingDeg != null) {
+            headingDirText.text = headingJapanese(headingDeg)
+            headingDegText.text = getString(R.string.heading_deg_format, headingDeg)
+            headingDegText.visibility = View.VISIBLE
+        } else {
+            headingDirText.setText(R.string.value_placeholder)
+            headingDegText.visibility = View.GONE
+        }
+    }
+
+    private fun renderGpsFooter(location: Location) {
+        val latDir = if (location.latitude >= 0) "N" else "S"
+        val lonDir = if (location.longitude >= 0) "E" else "W"
+        gpsCoordsText.text = getString(
+            R.string.gps_coords_format,
+            abs(location.latitude),
+            latDir,
+            abs(location.longitude),
+            lonDir,
+        )
+        gpsMetaText.text = getString(
+            R.string.gps_meta_format,
+            location.accuracy,
+            formatProviderName(location.provider),
+            timeFormat.format(Date(location.time)),
+        )
+        gpsMetaText.visibility = View.VISIBLE
+    }
+
+    private fun updateMunicipality(location: Location) {
+        val current = LocationGuideCache.municipalityLookup
         if (current == null) {
-            station1View.setText(R.string.station_loading)
+            renderMunicipalityIdleState()
             return
         }
-        executor.execute {
-            val results = current.query(location.longitude, location.latitude, headingDeg)
-            runOnUiThread { renderStations(results) }
+        LocationGuideCache.executor.execute {
+            val result = current.lookup(location.longitude, location.latitude)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                LocationGuideCache.lastMunicipality = result
+                renderMunicipality(result)
+            }
         }
+    }
+
+    private fun renderMunicipality(result: MunicipalityLookup.Result) {
+        if (result.code == null || result.name == null) {
+            prefectureText.visibility = View.GONE
+            municipalityApproxBadge.visibility = View.GONE
+            municipalityText.setText(R.string.municipality_none)
+            return
+        }
+        val pref = Prefectures.fromMunicipalityCode(result.code)
+        if (pref != null) {
+            prefectureText.text = pref
+            prefectureText.visibility = View.VISIBLE
+        } else {
+            prefectureText.visibility = View.GONE
+        }
+        municipalityText.text = result.name
+        municipalityApproxBadge.visibility = if (result.exact) View.GONE else View.VISIBLE
+    }
+
+    private fun updateStations(location: Location, headingDeg: Double?) {
+        val current = LocationGuideCache.stationLookup
+        if (current == null) {
+            renderStationIdleState()
+            return
+        }
+        LocationGuideCache.executor.execute {
+            val results = current.query(location.longitude, location.latitude, headingDeg)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                LocationGuideCache.lastStations = results
+                renderStations(results)
+            }
+        }
+    }
+
+    private fun renderStations(results: List<StationLookup.Candidate>) {
+        if (results.isEmpty()) {
+            stationModeBadge.visibility = View.GONE
+            stationListContainer.visibility = View.GONE
+            stationStatusText.visibility = View.VISIBLE
+            stationStatusText.text = getString(R.string.station_none, StationLookup.RADIUS_KM)
+            return
+        }
+
+        stationStatusText.visibility = View.GONE
+        stationListContainer.visibility = View.VISIBLE
+        stationModeBadge.visibility = View.VISIBLE
+
+        val isAhead = results.all { it.ahead }
+        if (isAhead) {
+            stationModeBadge.setBackgroundResource(R.drawable.bg_badge_mode_ahead)
+            stationModeIcon.setImageResource(R.drawable.ic_ahead)
+            stationModeText.setText(R.string.station_ahead)
+        } else {
+            stationModeBadge.setBackgroundResource(R.drawable.bg_badge_mode_nearest)
+            stationModeIcon.setImageResource(R.drawable.ic_nearest)
+            stationModeText.setText(R.string.station_nearest)
+        }
+
+        val s1 = results[0]
+        station1NameText.text = s1.station.name
+        station1DistText.text = getString(R.string.station_dist_num, s1.distanceKm)
+
+        if (results.size >= 2) {
+            val s2 = results[1]
+            stationDivider12.visibility = View.VISIBLE
+            station2Row.visibility = View.VISIBLE
+            station2NameText.text = s2.station.name
+            station2DistText.text = getString(R.string.station_dist_km, s2.distanceKm)
+        } else {
+            stationDivider12.visibility = View.GONE
+            station2Row.visibility = View.GONE
+        }
+
+        if (results.size >= 3) {
+            val s3 = results[2]
+            stationDivider23.visibility = View.VISIBLE
+            station3Row.visibility = View.VISIBLE
+            station3NameText.text = s3.station.name
+            station3DistText.text = getString(R.string.station_dist_km, s3.distanceKm)
+        } else {
+            stationDivider23.visibility = View.GONE
+            station3Row.visibility = View.GONE
+        }
+    }
+
+    private fun updateRoads(location: Location) {
+        val current = LocationGuideCache.roadMatcher ?: return
+        LocationGuideCache.executor.execute {
+            val match = current.match(location.longitude, location.latitude)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                LocationGuideCache.lastRoadMatch = match
+                renderRoad(match)
+            }
+        }
+    }
+
+    private fun renderRoad(match: RoadMatcher.RoadMatch?) {
+        val name = match?.displayName
+        if (name == null) {
+            roadBadgeContainer.visibility = View.GONE
+            return
+        }
+        when (match.classCode) {
+            RoadMatcher.CLASS_MOTORWAY -> {
+                roadBadgeContainer.setBackgroundResource(R.drawable.bg_badge_motorway)
+                roadIcon.setImageResource(R.drawable.ic_road_motorway)
+            }
+            RoadMatcher.CLASS_TRUNK -> {
+                roadBadgeContainer.setBackgroundResource(R.drawable.bg_badge_trunk)
+                roadIcon.setImageResource(R.drawable.ic_road_national)
+            }
+            else -> {
+                roadBadgeContainer.setBackgroundResource(R.drawable.bg_badge_road)
+                roadIcon.setImageResource(R.drawable.ic_road_general)
+            }
+        }
+        roadText.text = name
+        roadBadgeContainer.visibility = View.VISIBLE
     }
 
     /**
      * heading平滑化: 直近の信頼フィックスの円移動平均。
-     * GPS bearingは低速・停止時無効 (速度>=3m/s, 精度<=100m, bearingfinite が信頼条件)。
+     * GPS bearingは低速・停止時無効 (速度>=3m/s, 精度<=100m, bearingが有限値が信頼条件)。
      * 条件を満たさないフィックスは履歴をクリアし、null (最寄モード) にフォールバック。
      */
     private fun smoothHeading(location: Location): Double? {
+        val history = LocationGuideCache.headingHistory
         val reliable = location.hasBearing() &&
             location.speed >= 3.0 &&
             location.accuracy <= 100.0 &&
             location.bearing.isFinite()
         if (reliable) {
-            headingHistory.addLast(location.bearing.toDouble())
-            while (headingHistory.size > 5) headingHistory.removeFirst()
+            history.addLast(location.bearing.toDouble())
+            while (history.size > 5) history.removeFirst()
         } else {
-            headingHistory.clear()
+            history.clear()
         }
-        if (headingHistory.isEmpty()) return null
+        if (history.isEmpty()) return null
         var sinSum = 0.0
         var cosSum = 0.0
-        for (b in headingHistory) {
+        for (b in history) {
             sinSum += sin(Math.toRadians(b))
             cosSum += cos(Math.toRadians(b))
         }
         return (Math.toDegrees(atan2(sinSum, cosSum)) + 360.0) % 360.0
     }
 
-    private fun formatDriveInfo(location: Location, headingDeg: Double?): String {
-        val speed = if (location.speed >= 0) {
-            getString(R.string.drive_speed, location.speed * 3.6)
-        } else {
-            getString(R.string.drive_speed_na)
-        }
-        val alt = getString(R.string.drive_alt, location.altitude)
-        val head = if (headingDeg != null) {
-            getString(R.string.drive_heading, headingArrow(headingDeg), headingDeg)
-        } else {
-            ""
-        }
-        return "$speed  $alt$head"
+    /** 進行方向 (北=0) の8方位ラベル */
+    private fun headingJapanese(deg: Double): String {
+        val labels = arrayOf("北", "北東", "東", "南東", "南", "南西", "西", "北西")
+        val idx = (((deg / 45.0).roundToInt() % 8) + 8) % 8
+        return labels[idx]
     }
 
-    /** 進行方向 (北=0) の8方向矢印 */
-    private fun headingArrow(deg: Double): String {
-        val arrows = arrayOf("↑", "↗", "→", "↘", "↓", "↙", "←", "↖")
-        val idx = (((Math.round(deg / 45.0) % 8) + 8) % 8).toInt()
-        return arrows[idx]
+    private fun formatProviderName(provider: String?): String = when (provider) {
+        LocationManager.GPS_PROVIDER -> getString(R.string.provider_gps)
+        LocationManager.NETWORK_PROVIDER -> getString(R.string.provider_network)
+        else -> provider?.uppercase(Locale.US) ?: "GPS"
     }
 
-    private fun renderStations(results: List<StationLookup.Candidate>) {
-        if (results.isEmpty()) {
-            stationModeView.text = ""
-            station1View.text = getString(R.string.station_none, StationLookup.RADIUS_KM)
-            station23View.text = ""
-            return
-        }
-        stationModeView.setText(
-            if (results.all { it.ahead }) R.string.station_ahead else R.string.station_nearest
-        )
-        val first = results.first()
-        station1View.text =
-            getString(R.string.station_line1, first.station.name, first.distanceKm)
-        station23View.text = buildString {
-            results.drop(1).forEachIndexed { i, c ->
-                appendLine(getString(R.string.station_line, i + 2, c.station.name, c.distanceKm))
-            }
-        }.trimEnd()
+    private fun setStatusDotColor(colorRes: Int) {
+        statusDot.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, colorRes))
     }
 
-    private fun updateRoads(location: Location) {
-        val current = roadMatcher
-        if (current == null) return
-        executor.execute {
-            val match = current.match(location.longitude, location.latitude)
-            runOnUiThread {
-                val name = match?.displayName
-                if (name != null) {
-                    roadView.text = name
-                    roadView.visibility = View.VISIBLE
-                } else {
-                    roadView.visibility = View.GONE
-                }
-            }
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        runCatching { locationManager.removeUpdates(gpsListener) }
-        executor.shutdown()
+    companion object {
+        private const val PREFS_NAME = "location_guide_prefs"
+        private const val KEY_NIGHT_MODE = "night_mode"
     }
 }

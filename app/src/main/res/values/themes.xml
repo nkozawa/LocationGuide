@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.LocationGuide" parent="Theme.AppCompat.Light.NoActionBar" />
+    <style name="Theme.LocationGuide" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/bg_screen</item>
+        <item name="android:statusBarColor">@color/bg_screen</item>
+        <item name="android:navigationBarColor">@color/bg_screen</item>
+        <item name="colorPrimary">@color/accent_speed</item>
+        <item name="colorAccent">@color/station_accent</item>
+    </style>
 </resources>
