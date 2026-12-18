@@ -18,6 +18,8 @@
      nodata=999.0。補間方式是地理院公式 (gsigeome_asc.for) の二線形補間に準拠
   3. 1/4 ダウンサンプル (step=4 ノードサンプリング。1801,1201 はともに ≡1 mod 4 なので
      端点 (lat20/lon120, lat50/lon150) がちょうど一致しグリッド整列が保たれる)
+     + ノード穴埋め (nodata になったサンプルノードで全屏 2x2 近傍に有効データが
+     あるものを近傍平均で埋める → 沿岸の補正/非補正 (~36m) ジャンプを防止)
   4. int16 cm 量子化 (nodata=-32768) → "GEOI" バイナリ → app/src/main/assets/geoid.bin
   5. 検証:
      a. ダウンサンプル二線形 vs 全屏二線形の最大誤差 (ランドマーク+全国ランダム有効点)
@@ -159,6 +161,22 @@ def main():
     print(f"full grid: {full.shape}  downsampled: {ds.shape} "
           f"(dLon={dx_ds:.6f}, dLat={dy_ds:.6f})")
 
+    # --- ノード穴埋め ---
+    # ノードサンプリングで nodata になったサンプルノードのうち、全屏グリッドの
+    # 2x2近傍に有効データがあるものは近傍平均で埋める (沿岸部の
+    # 「全屏は有効なのに bin がノータ」穴 → 補正/非補正 (~36m) ジャンプ防止)。
+    # 全屏近傍も全て nodata のノード (モデル範囲外の深海等) は nodata のまま。
+    filled = 0
+    for iy, ix in np.argwhere(ds == NODATA):
+        fy = int(round(iy * STEP))
+        fx = int(round(ix * STEP))
+        block = full[fy:fy + 2, fx:fx + 2]
+        valid = block[block != NODATA]
+        if valid.size:
+            ds[iy, ix] = valid.mean()
+            filled += 1
+    print(f"filled nodata nodes: {filled}")
+
     # --- 量子化 + バイナリ出力 ---
     q = quantize(ds)
     os.makedirs(os.path.dirname(OUT_BIN), exist_ok=True)
@@ -217,6 +235,8 @@ def main():
                 f"(dLat=1', dLon=1.5', lat 20-50N, lon 120-150E)\n")
         f.write(f"downsample: {nlat_ds}x{nlon_ds} (step={STEP} node sampling, "
                 f"dLat={dy_ds:.4f}deg, dLon={dx_ds:.4f}deg)\n")
+        f.write(f"nodata fill : {filled} nodes filled from full-grid 2x2 "
+                f"neighborhood mean (coastal hole prevention)\n")
         f.write(f"quantize  : int16 cm (nodata={NODATA_I16}, error <= 0.005 m)\n")
         f.write(f"output    : {OUT_BIN} ({size:,} bytes)\n\n")
         f.write("verification:\n")

@@ -7,12 +7,13 @@ header: ['20.00000', '120.00000', '0.016667', '0.025000', '1801', '1201', '1', '
 
 full grid : 1801x1201 (dLat=1', dLon=1.5', lat 20-50N, lon 120-150E)
 downsample: 451x301 (step=4 node sampling, dLat=0.0667deg, dLon=0.1000deg)
+nodata fill : 167 nodes filled from full-grid 2x2 neighborhood mean (coastal hole prevention)
 quantize  : int16 cm (nodata=-32768, error <= 0.005 m)
 output    : /Users/kozawa/src/LocationGuide/app/src/main/assets/geoid.bin (271,550 bytes)
 
 verification:
-  max downsample interp error (300 random pts): 0.0887 m
-  max roundtrip error vs full grid: 0.0897 m
+  max downsample interp error (300 random pts): 0.1048 m
+  max roundtrip error vs full grid: 0.1036 m
   (display is 1 m resolution → error budget is ample)
 
 landmark geoid heights (full-grid bilinear, m):

@@ -40,19 +40,30 @@
   - `tools/build_geoid_binary.py`: 1/4ダウンサンプル (451×301 @ 4'×6',
     step=4ノードサンプリング。1801,1201はともに≡1 mod 4でグリッド整列保つ)
     + int16 cm量子化 (nodata=-32768)
+    + **ノード穴埋め** (2026-12-18): ノードサンプリングで nodata になったノードで
+    全屏 2x2 近傍に有効データがあるものを近傍平均で埋める (167ノード)。
+    沿岸部の「全屏は有効なのに bin がノータ」穴 (四国 2,790点→**0**) を解消し、
+    走行中の補正/非補正 (~36m) ジャンプを防止。全国広域に残余498点があるが
+    九州西冲合などモデル範囲外の深海のみ (非補正フォールバックが正しい挙動)。
   - `assets/geoid.bin` **271,550 bytes**。形式 "GEOI" (リトルエンディアン):
     magic | u32 ver | u32 width | u32 height | f64 lonMin/latMin/dLon/dLat
     | i16 ジオイド高(cm) row-major (row0=南, col0=西)
-  - 検証: ダウンサンプル補間最大誤差 **0.089m** / ラウンドトリップ **0.090m**
+  - 検証: ダウンサンプル補間最大誤差 **0.105m** / ラウンドトリップ **0.104m**
     (全国ランダム300点。表示は1m単位なので誤差予算は余裕)。
     レポート: `tools/output/geoid_build_report.txt`
 - **`GeoidLookup.kt`**: 二線形補間 (地理院公式準拠)。範囲外/ノータデータcorners
   → null (非補正フォールバック用)
 - **`LocationGuideCache`**: geoidState / geoidLookup / onGeoidReady +
   executorの4番目の読込タスク (municipalities/stations/roads と同パターン)
-- **`MainActivity.renderDriveInfo`**: 標高 = `location.altitude − N` 表示。
+- **`MainActivity.renderDriveInfo`**: 標高 = 平滑化済み楕体高 − N 表示。
   ジオイド読込中は "--"、読込失敗・データ範囲外は非補正値 (楕体高) にフォールバック。
   `onGeoidReady` → 走行情報の再レンダ (フィックスが読込完了より先でも即反映)
+- **標高平滑化 + デッドバンド** (2026-12-18, 徒歩テストのフィードバック): GPS高度のノイズが大きい
+  (鉛直誤差は水平位置の約2倍、徒歩でフィックスごとに±5-15mばらつき)。方角平滑化と同じ
+  パターンで `smoothAltitude` (直近5信頼フィックスの算術平均、信頼条件
+  hasAltitude && accuracy<=100m、**速度条件なし** — 徒歩・停止でも高度は有効) を
+  導入。さらに表示は **1mデッドバンド** (前回表示値からの差が1m未満なら更新しない)
+  で jitter を除去。回転時は `lastAltitudeShownM` をリセットして再表示させる。
 
 ## ライセンス (地理院)
 

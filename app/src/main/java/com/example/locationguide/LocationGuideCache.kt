@@ -41,6 +41,9 @@ object LocationGuideCache {
     var lastHeading: Double? = null
     val headingHistory = ArrayDeque<Double>()
     var headingStale = false // 前回の信頼フィックス以降に非信頼フィックスがあったか (走行再開時の履歴再構築用)
+    val altitudeHistory = ArrayDeque<Double>() // 直近5信頼フィックスの生楕体高 (標高平滑化用)
+    var lastAltitudeSmoothed: Double? = null // altitudeHistory の移動平均 (生楕体高, メインスレッド)
+    var lastAltitudeShownM: Double? = null // 直前に表示した標高 (海抜, 1mデッドバンド用, メインスレッド)
     var lastMunicipality: MunicipalityLookup.Result? = null
     var lastRoadMatch: RoadMatcher.RoadMatch? = null
     var lastStations: List<StationLookup.Candidate>? = null

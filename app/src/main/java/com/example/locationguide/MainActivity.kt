@@ -304,6 +304,8 @@ class MainActivity : AppCompatActivity() {
         val loc = LocationGuideCache.lastLocation
         val heading = LocationGuideCache.lastHeading
         if (loc != null) {
+            // 回転後は新しい TextView なのでデッドバンド基準をリセットして再表示させる
+            LocationGuideCache.lastAltitudeShownM = null
             renderDriveInfo(loc, heading, animateCompass = false)
             renderGpsFooter(loc)
         } else {
@@ -439,6 +441,7 @@ class MainActivity : AppCompatActivity() {
         LocationGuideCache.lastLocation = location
         val heading = smoothHeading(location)
         LocationGuideCache.lastHeading = heading
+        LocationGuideCache.lastAltitudeSmoothed = smoothAltitude(location)
 
         setStatusDotColor(R.color.status_active)
         val providerLabel = activeProviderLabel.ifEmpty { formatProviderName(location.provider) }
@@ -458,21 +461,30 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.value_placeholder)
         }
 
-        // 標高 = GPS楕体高 − ジオイド高N (海抜)。ジオイド読込中は "--"、
-        // 読込失敗・範囲外は非補正値 (楕体高) にフォールバック。
-        altitudeValueText.text = when {
-            !location.hasAltitude() -> getString(R.string.value_placeholder)
-            else -> {
-                val n = LocationGuideCache.geoidLookup
-                    ?.geoidHeight(location.longitude, location.latitude)
-                when {
-                    n != null -> String.format(Locale.US, "%.0f", location.altitude - n)
-                    LocationGuideCache.geoidState == LocationGuideCache.LoadState.IDLE ||
-                        LocationGuideCache.geoidState == LocationGuideCache.LoadState.LOADING ->
-                        getString(R.string.value_placeholder)
-                    else -> String.format(Locale.US, "%.0f", location.altitude)
-                }
+        // 標高 = 平滑化済みGPS楕体高 − ジオイド高N (海抜)、表示は1mデッドバンド。
+        // ジオイド読込中・データなしは "--"、読込失敗・範囲外は非補正値 (楕体高) にフォールバック。
+        val smoothedAlt = LocationGuideCache.lastAltitudeSmoothed
+        val n = smoothedAlt?.let {
+            LocationGuideCache.geoidLookup?.geoidHeight(location.longitude, location.latitude)
+        }
+        val correctedAlt = when {
+            smoothedAlt == null -> null
+            n != null -> smoothedAlt - n
+            LocationGuideCache.geoidState == LocationGuideCache.LoadState.IDLE ||
+                LocationGuideCache.geoidState == LocationGuideCache.LoadState.LOADING -> null
+            else -> smoothedAlt
+        }
+        val shownAlt = LocationGuideCache.lastAltitudeShownM
+        when {
+            correctedAlt == null -> {
+                altitudeValueText.text = getString(R.string.value_placeholder)
+                LocationGuideCache.lastAltitudeShownM = null
             }
+            shownAlt == null || abs(correctedAlt - shownAlt) >= 1.0 -> {
+                altitudeValueText.text = String.format(Locale.US, "%.0f", correctedAlt)
+                LocationGuideCache.lastAltitudeShownM = correctedAlt
+            }
+            // デッドバンド内: 表示を維持 (GPS高度ノイズによる jitter 防止)
         }
 
         compassView.setHeading(headingDeg, animate = animateCompass)
@@ -674,6 +686,25 @@ class MainActivity : AppCompatActivity() {
             cosSum += cos(Math.toRadians(b))
         }
         return (Math.toDegrees(atan2(sinSum, cosSum)) + 360.0) % 360.0
+    }
+
+    /**
+     * 標高平滑化: 直近の信頼フィックスの算術平均。
+     * GPS高度は水平よりノイズが大 (鉛直精度は約2倍悪く、徒歩ではフィックスごとに
+     * ±5-15m ばらつくため) ので生値ではなく平均を表示する。
+     * 信頼条件: hasAltitude && accuracy<=100m。速度条件は設けない
+     * (停止・徒歩でも高度は有効なため)。
+     */
+    private fun smoothAltitude(location: Location): Double? {
+        val history = LocationGuideCache.altitudeHistory
+        if (location.hasAltitude() && location.accuracy <= 100.0 && location.altitude.isFinite()) {
+            history.addLast(location.altitude)
+            while (history.size > 5) history.removeFirst()
+        }
+        if (history.isEmpty()) return null
+        var sum = 0.0
+        for (h in history) sum += h
+        return sum / history.size
     }
 
     /** 進行方向 (北=0) の8方位ラベル */
