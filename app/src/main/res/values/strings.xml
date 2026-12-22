@@ -43,6 +43,9 @@
     <string name="station_dist_num">%1$.1f</string>
     <string name="station_dist_km">%1$.1f km</string>
     <string name="station_none">%1$.0f km 以内に道の駅はありません</string>
+    <string name="station_dir_ahead">直進</string>
+    <string name="station_dir_right">%1$d° 右</string>
+    <string name="station_dir_left">%1$d° 左</string>
 
     <!-- GPS Footer -->
     <string name="gps_coords_format">%1$.6f°%2$s  %3$.6f°%4$s</string>

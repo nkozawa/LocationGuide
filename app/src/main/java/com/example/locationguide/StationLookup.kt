@@ -23,6 +23,7 @@ class StationLookup private constructor(
         val distanceKm: Double,
         val forwardKm: Double, // heading方向への射影距離 (負=後方)
         val ahead: Boolean,
+        val relBearingDeg: Double?, // heading基準の符号付き相方角 (-180..180, 右正/左負)。heading不可時null
     )
 
     val count: Int get() = stations.size
@@ -99,10 +100,17 @@ class StationLookup private constructor(
         for (s in stations) {
             val d = haversineKm(lat, lon, s.lat, s.lon)
             if (d > radiusKm) continue
+            val bearing = bearingDeg(lat, lon, s.lat, s.lon)
             val diff = if (headingDeg != null) {
-                angleDiffDeg(bearingDeg(lat, lon, s.lat, s.lon), headingDeg)
+                angleDiffDeg(bearing, headingDeg)
             } else {
                 360.0
+            }
+            val rel = if (headingDeg != null) {
+                // 符号付き相方角 (-180..180): 右が正, 左が負
+                ((bearing - headingDeg + 540.0) % 360.0) - 180.0
+            } else {
+                null
             }
             candidates.add(
                 Candidate(
@@ -110,6 +118,7 @@ class StationLookup private constructor(
                     distanceKm = d,
                     forwardKm = d * cos(Math.toRadians(diff)),
                     ahead = headingDeg != null && diff <= coneDeg,
+                    relBearingDeg = rel,
                 ),
             )
         }
