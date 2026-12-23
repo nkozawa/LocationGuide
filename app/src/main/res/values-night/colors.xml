@@ -57,6 +57,21 @@
     <color name="rank_secondary_bg">#223145</color>
     <color name="rank_secondary_text">#CBD5E1</color>
 
+    <!-- Station Direction Arrow Badges -->
+    <color name="dir_ahead_primary_bg">#168A55</color>
+    <color name="dir_ahead_primary_fg">#FFFFFF</color>
+    <color name="dir_ahead_bg">#15362A</color>
+    <color name="dir_ahead_stroke">#245C48</color>
+    <color name="dir_ahead_fg">#34D399</color>
+    <color name="dir_side_primary_bg">#1D6CC7</color>
+    <color name="dir_side_primary_fg">#FFFFFF</color>
+    <color name="dir_side_bg">#162C46</color>
+    <color name="dir_side_stroke">#284C76</color>
+    <color name="dir_side_fg">#60A5FA</color>
+    <color name="dir_behind_bg">#1F2D3F</color>
+    <color name="dir_behind_stroke">#33465E</color>
+    <color name="dir_behind_fg">#94A3B8</color>
+
     <!-- Status & Alerts -->
     <color name="status_active">#22C55E</color>
     <color name="status_waiting">#F59E0B</color>

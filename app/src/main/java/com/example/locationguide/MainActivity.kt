@@ -69,17 +69,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var stationListContainer: View
     private lateinit var station1NameText: TextView
     private lateinit var station1DistText: TextView
-    private lateinit var station1DirText: TextView
+    private lateinit var station1DirArrow: DirectionArrowView
     private lateinit var stationDivider12: View
     private lateinit var station2Row: View
     private lateinit var station2NameText: TextView
     private lateinit var station2DistText: TextView
-    private lateinit var station2DirText: TextView
+    private lateinit var station2DirArrow: DirectionArrowView
     private lateinit var stationDivider23: View
     private lateinit var station3Row: View
     private lateinit var station3NameText: TextView
     private lateinit var station3DistText: TextView
-    private lateinit var station3DirText: TextView
+    private lateinit var station3DirArrow: DirectionArrowView
 
     // GPS Footer
     private lateinit var gpsCoordsText: TextView
@@ -183,17 +183,17 @@ class MainActivity : AppCompatActivity() {
         stationListContainer = findViewById(R.id.stationListContainer)
         station1NameText = findViewById(R.id.station1NameText)
         station1DistText = findViewById(R.id.station1DistText)
-        station1DirText = findViewById(R.id.station1DirText)
+        station1DirArrow = findViewById(R.id.station1DirArrow)
         stationDivider12 = findViewById(R.id.stationDivider12)
         station2Row = findViewById(R.id.station2Row)
         station2NameText = findViewById(R.id.station2NameText)
         station2DistText = findViewById(R.id.station2DistText)
-        station2DirText = findViewById(R.id.station2DirText)
+        station2DirArrow = findViewById(R.id.station2DirArrow)
         stationDivider23 = findViewById(R.id.stationDivider23)
         station3Row = findViewById(R.id.station3Row)
         station3NameText = findViewById(R.id.station3NameText)
         station3DistText = findViewById(R.id.station3DistText)
-        station3DirText = findViewById(R.id.station3DirText)
+        station3DirArrow = findViewById(R.id.station3DirArrow)
 
         gpsCoordsText = findViewById(R.id.gpsCoordsText)
         gpsMetaText = findViewById(R.id.gpsMetaText)
@@ -331,7 +331,7 @@ class MainActivity : AppCompatActivity() {
 
         val stations = LocationGuideCache.lastStations
         if (stations != null) {
-            renderStations(stations)
+            renderStations(stations, animateArrows = false)
         } else {
             renderStationIdleState()
         }
@@ -573,7 +573,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderStations(results: List<StationLookup.Candidate>) {
+    private fun renderStations(
+        results: List<StationLookup.Candidate>,
+        animateArrows: Boolean = true,
+    ) {
         if (results.isEmpty()) {
             stationModeBadge.visibility = View.GONE
             stationListContainer.visibility = View.GONE
@@ -600,7 +603,7 @@ class MainActivity : AppCompatActivity() {
         val s1 = results[0]
         station1NameText.text = s1.station.name
         station1DistText.text = getString(R.string.station_dist_num, s1.distanceKm)
-        setStationDir(station1DirText, s1)
+        setStationDir(station1DirArrow, s1, primary = true, animate = animateArrows)
 
         if (results.size >= 2) {
             val s2 = results[1]
@@ -608,7 +611,7 @@ class MainActivity : AppCompatActivity() {
             station2Row.visibility = View.VISIBLE
             station2NameText.text = s2.station.name
             station2DistText.text = getString(R.string.station_dist_km, s2.distanceKm)
-            setStationDir(station2DirText, s2)
+            setStationDir(station2DirArrow, s2, primary = false, animate = animateArrows)
         } else {
             stationDivider12.visibility = View.GONE
             station2Row.visibility = View.GONE
@@ -620,26 +623,31 @@ class MainActivity : AppCompatActivity() {
             station3Row.visibility = View.VISIBLE
             station3NameText.text = s3.station.name
             station3DistText.text = getString(R.string.station_dist_km, s3.distanceKm)
-            setStationDir(station3DirText, s3)
+            setStationDir(station3DirArrow, s3, primary = false, animate = animateArrows)
         } else {
             stationDivider23.visibility = View.GONE
             station3Row.visibility = View.GONE
         }
     }
 
-    /** heading基準の相方角表示: |角|≤5°は「直進」、それ以外は「N° 右/左」。heading不可時は非表示。 */
-    private fun setStationDir(view: TextView, candidate: StationLookup.Candidate) {
+    /** heading基準の相対方角を円形矢印バッジで表示 (|角|≤5°は真上固定、heading不可時は非表示) */
+    private fun setStationDir(
+        view: DirectionArrowView,
+        candidate: StationLookup.Candidate,
+        primary: Boolean,
+        animate: Boolean,
+    ) {
         val rel = candidate.relBearingDeg
-        if (rel == null) {
-            view.visibility = View.GONE
-            return
-        }
-        view.visibility = View.VISIBLE
-        val deg = abs(rel).roundToInt()
-        view.text = when {
-            deg <= 5 -> getString(R.string.station_dir_ahead)
-            rel > 0 -> getString(R.string.station_dir_right, deg)
-            else -> getString(R.string.station_dir_left, deg)
+        view.setDirection(rel, primary = primary, animate = animate)
+        if (rel != null) {
+            val deg = abs(rel).roundToInt()
+            view.contentDescription = when {
+                deg <= 5 -> getString(R.string.station_dir_ahead)
+                rel > 0 -> getString(R.string.station_dir_right, deg)
+                else -> getString(R.string.station_dir_left, deg)
+            }
+        } else {
+            view.contentDescription = null
         }
     }
 
