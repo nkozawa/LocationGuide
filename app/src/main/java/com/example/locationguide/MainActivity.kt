@@ -727,10 +727,17 @@ class MainActivity : AppCompatActivity() {
      * ±5-15m ばらつくため) ので生値ではなく平均を表示する。
      * 信頼条件: hasAltitude && accuracy<=100m。速度条件は設けない
      * (停止・徒歩でも高度は有効なため)。
+     * プレースホルダ除外: GPS未定位時、位置プロバイダは alt=0.0 (座標 0,0 や
+     * 過小な精度を伴う) のダミーフィックスを返すことがある。これを平滑化に
+     * 混ぜると 海抜 = 0 − ジオイド高 ≈ −36m のような誤表示になるため除外する。
      */
     private fun smoothAltitude(location: Location): Double? {
         val history = LocationGuideCache.altitudeHistory
-        if (location.hasAltitude() && location.accuracy <= 100.0 && location.altitude.isFinite()) {
+        val placeholder = location.altitude == 0.0 ||
+            (location.latitude == 0.0 && location.longitude == 0.0) ||
+            (location.hasVerticalAccuracy() && location.verticalAccuracyMeters > 100.0)
+        if (location.hasAltitude() && location.accuracy <= 100.0 && location.altitude.isFinite() &&
+            !placeholder) {
             history.addLast(location.altitude)
             while (history.size > 5) history.removeFirst()
         }
