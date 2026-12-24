@@ -1,37 +1,37 @@
-geoid.bin build report (日本のジオイド2011 Ver.2.2)
+geoid.bin build report (EGM2008 / GeographicLib egm2008-5)
 ============================================================
 
-source: data/raw/gsigeo2011_ver2_2.zip
-  (地理院 https://www.gsi.go.jp/common/000275008.zip)
-header: ['20.00000', '120.00000', '0.016667', '0.025000', '1801', '1201', '1', 'ver2.2']
+source: data/raw/egm2008-5.zip
+  GeographicLib 'egm2008-5' (5' grid, WGS84 ellipsoid)
+  https://sourceforge.net/projects/geographiclib/files/geoids-distrib/egm2008-5.zip
+  underlying: EGM2008 (NGA, U.S. Government public domain; Pavlis et al. 2012)
+  grid: 4320x2161, N = -108.0 + 0.003*v (m), range [-106.91, 85.74] m
+  grid accuracy vs full EGM2008 (GeographicLib): bilinear RMS 0.012 m / max 0.478 m
 
-full grid : 1801x1201 (dLat=1', dLon=1.5', lat 20-50N, lon 120-150E)
-downsample: 451x301 (step=4 node sampling, dLat=0.0667deg, dLon=0.1000deg)
-nodata fill : 167 nodes filled from full-grid 2x2 neighborhood mean (coastal hole prevention)
-quantize  : int16 cm (nodata=-32768, error <= 0.005 m)
-output    : /Users/kozawa/src/LocationGuide/app/src/main/assets/geoid.bin (271,550 bytes)
+target  : 451x301 (dLat=4', dLon=6', lat 20.0-50, lon 120-150)
+quantize: int16 cm (nodata=-32768, error <= 0.005 m)
+output  : /Users/kozawa/src/LocationGuide/app/src/main/assets/geoid.bin (271,550 bytes)
 
-verification:
-  max downsample interp error (300 random pts): 0.1048 m
-  max roundtrip error vs full grid: 0.1036 m
-  (display is 1 m resolution → error budget is ample)
+license: EGM2008 public domain + GeographicLib (MIT) →
+  測量法申請不要 (GSI測量成果ではない) → 公開配布 OK
 
-landmark geoid heights (full-grid bilinear, m):
-  高松市役所                lon= 134.0442 lat= 34.3403 N= +36.69  downsampled= +36.69
-  宇多津 (テストエリア)         lon= 133.7756 lat= 34.3272 N= +36.19  downsampled= +36.20
-  丸亀                   lon= 133.7960 lat= 34.2900 N= +36.31  downsampled= +36.31
-  松山                   lon= 132.7667 lat= 33.8392 N= +33.49  downsampled= +33.54
-  高知                   lon= 133.4527 lat= 33.5669 N= +36.47  downsampled= +36.49
-  徳島                   lon= 134.5471 lat= 34.0703 N= +36.90  downsampled= +36.91
-  東京駅                  lon= 139.7671 lat= 35.6812 N= +36.66  downsampled= +36.67
-  名古屋                  lon= 136.9066 lat= 35.1815 N= +38.06  downsampled= +38.06
-  大阪                   lon= 135.5023 lat= 34.6937 N= +37.49  downsampled= +37.50
-  札幌                   lon= 141.3500 lat= 43.0600 N= +31.98  downsampled= +31.99
-  那覇                   lon= 127.6800 lat= 26.2100 N= +31.46  downsampled= +31.46
-  富士山頂                 lon= 138.7274 lat= 35.3606 N= +42.51  downsampled= +42.51
+validation vs GSI ジオイド2011 (model difference; NOT used in output):
+  japan   : n=  1038 bias=-0.210 m mean|d|=0.214 p95=0.382 max=0.665
+  shikoku : n=   501 bias=-0.232 m mean|d|=0.237 p95=0.390 max=0.445
 
-license note:
-  測量成果 (基本測量)。研究・調査目的は出典明示のみで利用可
-  (地理院コンテンツ利用規約)。アプリを公開配布する場合は
-  測量法第29条・第30条の申請が必要 →
-  https://www.gsi.go.jp/buturisokuchi/grageo_geoidprocedure.html
+landmarks (N_EGM vs N_GSI2011, m):
+  高松市役所                lon= 134.0442 lat= 34.3403 EGM= +36.47  GSI= +36.69  diff= -0.22
+  宇多津 (テストエリア)         lon= 133.7756 lat= 34.3272 EGM= +35.94  GSI= +36.19  diff= -0.25
+  丸亀                   lon= 133.7960 lat= 34.2900 EGM= +36.06  GSI= +36.31  diff= -0.24
+  松山                   lon= 132.7667 lat= 33.8392 EGM= +33.41  GSI= +33.49  diff= -0.08
+  高知                   lon= 133.4527 lat= 33.5669 EGM= +36.17  GSI= +36.47  diff= -0.30
+  徳島                   lon= 134.5471 lat= 34.0703 EGM= +36.75  GSI= +36.90  diff= -0.15
+  東京駅                  lon= 139.7671 lat= 35.6812 EGM= +36.39  GSI= +36.66  diff= -0.27
+  名古屋                  lon= 136.9066 lat= 35.1815 EGM= +37.88  GSI= +38.06  diff= -0.18
+  大阪                   lon= 135.5023 lat= 34.6937 EGM= +37.26  GSI= +37.49  diff= -0.22
+  札幌                   lon= 141.3500 lat= 43.0600 EGM= +31.87  GSI= +31.98  diff= -0.11
+  那覇                   lon= 127.6800 lat= 26.2100 EGM= +30.47  GSI= +31.46  diff= -0.99
+  富士山頂                 lon= 138.7274 lat= 35.3606 EGM= +42.11  GSI= +42.51  diff= -0.39
+
+note: 2026-12-24 に GSIジオイド2011 → EGM2008 へ変更。
+  公開配布時の測量法第29条/第30条申請 (GSI測量成果) を回避するため。

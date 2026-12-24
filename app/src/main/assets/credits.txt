@@ -23,13 +23,19 @@ OpenStreetMap contributors (四国地域、Overpass API経由 2026-12-15抽出)
 - マッチング: RoadMatcher.kt (点-線分距離 閾値120m + ヒステリシス)
 
 ジオイド高データ (geoid.bin) 出典:
-国土地理院「日本のジオイド2011 (Ver.2.2)」
-出典: https://www.gsi.go.jp/buturisokuchi/grageo_reference.html
-ライセンス: 国土地理院コンテンツ利用規約 (出典の明示が必要)
-- 注: ジオイド・モデルは基本測量の測量成果。研究・調査目的の利用は
-  出典明示のみで可能。本アプリを公開配布する場合は測量法第29条・第30条の
-  申請が必要となる → https://www.gsi.go.jp/buturisokuchi/grageo_geoidprocedure.html
-- 前処理: tools/build_geoid_binary.py (1/4ダウンサンプル + int16cm量子化、
-  最大補間誤差 ~0.09m、表示は1m単位)
+EGM2008 (Earth Gravitational Model 2008) — 全米地理空間情報局 (NGA, 米国)
+  米国政府パブリックドメイン (Pavlis et al. 2012, J. Geophys. Res.)
+グリッド: GeographicLib "egm2008-5" (5弧分グリッド, WGS84楕円体基準)
+  出典: https://sourceforge.net/projects/geographiclib/files/geoids-distrib/egm2008-5.zip
+  GeographicLib はMITライセンス (© Charles Karney)。グリッドはEGM2008
+  パブリックドメインデータの派生
+ライセンス: GSI測量成果ではないため測量法の申請不要 → 公開配布可
+- 前処理: tools/build_geoid_egm.py (4'×6'グリッドへ二線形リサンプル +
+  int16cm量子化)。全屏EGM2008比の最大誤差 ~0.5m (グリッドbilinear RMS 0.012m)、
+  表示は1m単位
 - 用途: GPS楕体高 (Location.getAltitude, WGS84楕円体面) →
   正高度 (海抜) 換算: 海抜標高 = 楕体高 − ジオイド高N (日本では +30〜40m)
+- 注: 2026-12-24 に GSI「日本のジオイド2011」から置き換え。GSI測量成果の
+  公開配布には測量法第29条・第30条の申請が必要になるため (個人利用・研究調査
+  目的は出典明示のみ可)。EGM2008 経路は申請不要。
+  検証: GSIジオイド2011との差は日本全域で bias -0.21m / p95 0.38m
