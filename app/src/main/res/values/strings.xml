@@ -43,6 +43,9 @@
     <string name="station_dist_num">%1$.1f</string>
     <string name="station_dist_km">%1$.1f km</string>
     <string name="station_none">%1$.0f km 以内に道の駅はありません</string>
+    <string name="station_none_ahead">進行方向に道の駅はありません</string>
+    <string name="station_ahead_no_direction">走行方向が取得できるまで表示できません</string>
+    <string name="station_mode_toggle_desc">道の駅の表示モードを切り替え（最寄り／進行方向）</string>
     <string name="station_dir_ahead">直進</string>
     <string name="station_dir_right">%1$d° 右</string>
     <string name="station_dir_left">%1$d° 左</string>

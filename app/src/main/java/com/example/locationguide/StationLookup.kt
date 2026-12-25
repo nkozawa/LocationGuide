@@ -28,6 +28,15 @@ class StationLookup private constructor(
 
     val count: Int get() = stations.size
 
+    /** 表示モード (ユーザーがバッジタップで手動選択) */
+    enum class Mode {
+        /** 最寄り距離順 */
+        NEAREST,
+
+        /** 進行方向コリード内を進行方向距離順 */
+        AHEAD,
+    }
+
     companion object {
         const val CONE_DEG = 45.0   // 「先」コリードの半角
         const val RADIUS_KM = 30.0  // 探索半径 (山間部の空白対策。道の駅は平均間隔が広い)
@@ -85,13 +94,15 @@ class StationLookup private constructor(
     }
 
     /**
-     * @param headingDeg 走行方向 (北=0, 東=90)。nullならheading信頼不可 → 最寄モード。
-     * コリード内に駅があれば進行方向距離順で最大[limit]件返す。無い場合は最寄距離順にフォールバック。
+     * @param headingDeg 走行方向 (北=0, 東=90)。AHEADモードではnullだと候補なしになる。
+     * @param mode 表示モード (手動選択)。NEAREST=最寄距離順、AHEAD=コリード内を進行方向距離順。
+     * 2026-12-24以降は自動フォールバックなし (モードに応じた結果のみ返す。空ならUI側がメッセージ表示)。
      */
     fun query(
         lon: Double,
         lat: Double,
         headingDeg: Double?,
+        mode: Mode,
         coneDeg: Double = CONE_DEG,
         radiusKm: Double = RADIUS_KM,
         limit: Int = LIMIT,
@@ -122,11 +133,9 @@ class StationLookup private constructor(
                 ),
             )
         }
-        val ahead = candidates.filter { it.ahead }.sortedBy { it.forwardKm }
-        return if (ahead.isNotEmpty()) {
-            ahead.take(limit)
-        } else {
-            candidates.sortedBy { it.distanceKm }.take(limit)
+        return when (mode) {
+            Mode.AHEAD -> candidates.filter { it.ahead }.sortedBy { it.forwardKm }.take(limit)
+            Mode.NEAREST -> candidates.sortedBy { it.distanceKm }.take(limit)
         }
     }
 }

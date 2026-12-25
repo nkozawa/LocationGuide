@@ -6,11 +6,13 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.drawable.RippleDrawable
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.provider.Settings
+import android.util.TypedValue
 import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
@@ -194,6 +196,21 @@ class MainActivity : AppCompatActivity() {
         station3NameText = findViewById(R.id.station3NameText)
         station3DistText = findViewById(R.id.station3DistText)
         station3DirArrow = findViewById(R.id.station3DirArrow)
+
+        // モードバッジ = 手動トグル (最寄り ⇄ 進行方向)。リップルはバッジのピル形状でマスク
+        val highlight = TypedValue()
+        theme.resolveAttribute(android.R.attr.colorControlHighlight, highlight, true)
+        stationModeBadge.foreground = RippleDrawable(
+            ColorStateList.valueOf(highlight.data), null, stationModeBadge.background,
+        )
+        stationModeBadge.setOnClickListener {
+            LocationGuideCache.stationModeAhead = !LocationGuideCache.stationModeAhead
+            renderStationModeBadge()
+            val loc = LocationGuideCache.lastLocation
+            if (loc != null) {
+                updateStations(loc, LocationGuideCache.lastHeading)
+            }
+        }
 
         gpsCoordsText = findViewById(R.id.gpsCoordsText)
         gpsMetaText = findViewById(R.id.gpsMetaText)
@@ -563,8 +580,13 @@ class MainActivity : AppCompatActivity() {
             renderStationIdleState()
             return
         }
+        val mode = if (LocationGuideCache.stationModeAhead) {
+            StationLookup.Mode.AHEAD
+        } else {
+            StationLookup.Mode.NEAREST
+        }
         LocationGuideCache.executor.execute {
-            val results = current.query(location.longitude, location.latitude, headingDeg)
+            val results = current.query(location.longitude, location.latitude, headingDeg, mode)
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 LocationGuideCache.lastStations = results
@@ -577,28 +599,22 @@ class MainActivity : AppCompatActivity() {
         results: List<StationLookup.Candidate>,
         animateArrows: Boolean = true,
     ) {
+        renderStationModeBadge()
         if (results.isEmpty()) {
-            stationModeBadge.visibility = View.GONE
             stationListContainer.visibility = View.GONE
             stationStatusText.visibility = View.VISIBLE
-            stationStatusText.text = getString(R.string.station_none, StationLookup.RADIUS_KM)
+            stationStatusText.text = when {
+                LocationGuideCache.stationModeAhead && LocationGuideCache.lastHeading == null ->
+                    getString(R.string.station_ahead_no_direction)
+                LocationGuideCache.stationModeAhead ->
+                    getString(R.string.station_none_ahead)
+                else -> getString(R.string.station_none, StationLookup.RADIUS_KM)
+            }
             return
         }
 
         stationStatusText.visibility = View.GONE
         stationListContainer.visibility = View.VISIBLE
-        stationModeBadge.visibility = View.VISIBLE
-
-        val isAhead = results.all { it.ahead }
-        if (isAhead) {
-            stationModeBadge.setBackgroundResource(R.drawable.bg_badge_mode_ahead)
-            stationModeIcon.setImageResource(R.drawable.ic_ahead)
-            stationModeText.setText(R.string.station_ahead)
-        } else {
-            stationModeBadge.setBackgroundResource(R.drawable.bg_badge_mode_nearest)
-            stationModeIcon.setImageResource(R.drawable.ic_nearest)
-            stationModeText.setText(R.string.station_nearest)
-        }
 
         val s1 = results[0]
         station1NameText.text = s1.station.name
@@ -628,6 +644,21 @@ class MainActivity : AppCompatActivity() {
             stationDivider23.visibility = View.GONE
             station3Row.visibility = View.GONE
         }
+    }
+
+    /** モードバッジの描画 (タップで最寄り ⇄ 進行方向 を手動切替するトグル) */
+    private fun renderStationModeBadge() {
+        if (LocationGuideCache.stationModeAhead) {
+            stationModeBadge.setBackgroundResource(R.drawable.bg_badge_mode_ahead)
+            stationModeIcon.setImageResource(R.drawable.ic_ahead)
+            stationModeText.setText(R.string.station_ahead)
+        } else {
+            stationModeBadge.setBackgroundResource(R.drawable.bg_badge_mode_nearest)
+            stationModeIcon.setImageResource(R.drawable.ic_nearest)
+            stationModeText.setText(R.string.station_nearest)
+        }
+        stationModeBadge.visibility = View.VISIBLE
+        stationModeBadge.contentDescription = getString(R.string.station_mode_toggle_desc)
     }
 
     /** heading基準の相対方角を円形矢印バッジで表示 (|角|≤5°は真上固定、heading不可時は非表示) */

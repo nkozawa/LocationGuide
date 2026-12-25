@@ -47,6 +47,7 @@ object LocationGuideCache {
     var lastMunicipality: MunicipalityLookup.Result? = null
     var lastRoadMatch: RoadMatcher.RoadMatch? = null
     var lastStations: List<StationLookup.Candidate>? = null
+    var stationModeAhead = false // 道の駅表示モード (true=進行方向, false=最寄り)。バッジタップで手動切替
 
     fun ensureLoaded(context: Context) {
         if (!loadStarted.compareAndSet(false, true)) return

@@ -208,6 +208,14 @@ OSM wayは交差点で細かく分割されているため、**Douglas-Peucker�
 7. 実機検証: 屋内では heading/マッチング評価不可 — 車載走行でのみ有効。
    CLIビルドは `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"` 必須
    (システムJDKは11のみで Gradle 9.9.4 は JVM 17+ が必要)
+8. **表示モードの手動切替 (2026-12-24)**: 最寄り/進行方向の自動判定 (フォールバック) を
+   やめ、モードバッジのタップで手動切替にする。
+   - `StationLookup.query(lon, lat, heading, mode)`: Mode.NEAREST=最寄距離順 /
+     Mode.AHEAD=コリード内を進行方向距離順 (自動フォールバックなし)
+   - `LocationGuideCache.stationModeAhead` (デフォルト最寄り、画面回転またぎで保持)
+   - AHEADモードで結果空 → 「進行方向に道の駅はありません」/ heading不可時は
+     「走行方向が取得できるまで表示できません」— 最寄りへの静かなフォールバックはしない
+   - バッジは空結果時にも表示 (トグル操作を常に可能にする)。リップルはピル形状でマスク
 
 ## 未決事項
 
