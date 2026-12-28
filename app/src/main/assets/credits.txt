@@ -16,11 +16,14 @@ Wikidata クラス Q1187691「道の駅」+ P625座標 (2026-12-14エクスポ�
 - 前処理: tools/export_michinoeki_assets.py (座標重複排除など)
 
 道路データ (roads.bin) 出典:
-OpenStreetMap contributors (四国地域、Overpass API経由 2026-12-15抽出)
+OpenStreetMap contributors (日本全国、Geofabrik エクスポート 2026-12-27時点)
 出典: https://www.openstreetmap.org/copyright
+extract: https://download.geofabrik.de/asia/japan.html (japan-latest.osm.pbf)
 ライセンス: ODbL (派生データベース roads.bin もODbL条件の対象)
-- 前処理: tools/build_roads_binary.py (簡素化 tol=0.0005° + 量子化 1e-5°)
+- 前処理: osmium tags-filter (highway=motorway|trunk|primary|secondary) →
+  tools/build_roads_binary.py --national (簡素化 tol=0.0005° + 量子化 1e-5°)
 - マッチング: RoadMatcher.kt (点-線分距離 閾値120m + ヒステリシス)
+- 注: 2026-12-28 に四国限定 → 全国版へ拡張 (460,112 roads / 22.7MB)
 
 ジオイド高データ (geoid.bin) 出典:
 EGM2008 (Earth Gravitational Model 2008) — 全米地理空間情報局 (NGA, 米国)

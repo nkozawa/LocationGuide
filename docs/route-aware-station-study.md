@@ -202,8 +202,20 @@ OSM wayは交差点で細かく分割されているため、**Douglas-Peucker�
      アプリ内ヒステリシスで継続追尾なら解消見込み) / ランドマーク 6/6 /
      Nominatim 3/3 / 県庁所在地4県 匹配 (徳島小松島線82m・高松停車場栗林公園線124m・
      国道11号52m・国道33号175m)
-5. **残り: 全国展開**: japan-latest.osm.pbf (2.4GB) フィルタ → roads.bin 再生成
-   (簡素化率から全国 ~8-12MB 試算。形式・パイプラインは四国で検証済み)
+5. **全国展開** — **完了 2026-12-28**:
+   - データ: Geofabrik `japan-latest.osm.pbf` (2.6GB, 2026-12-27スナップショット)
+     → `osmium tags-filter w/highway=motorway|trunk|primary|secondary` (81MB)
+     → `osmium export --format=geojson` (378MB) → ijsonストリーム読込
+   - `build_roads_binary.py --national` 追加 (geojsonストリーム入力。
+     全国way数十万件をメモリ展開しない。ijsonは use_float=True 必須)
+   - 出力: **roads.bin 22.74MB** (460,112 roads / 710,826 segments / 1,170,938頂点。
+     簡素化率 motorway 73% / trunk 81% / primary 84% / secondary 85%)
+   - 検証: ラウンドトリップ 58/60 (FAIL2件は四国版と同じ立体交叉事例・ヒステリシスで解消見込み) /
+     ランドマーク 9/10 (道央〜沖縄の高速。SKIP1件はOSMのnameタグに「四国自動車道」が存在しないため) /
+     Nominatim 3/3 / 県庁所在地 44/47が300m以内 (残り3県は参照座標が中心から数百mずれており
+     1km以内には国道等あり — データ欠損ではない)
+   - RoadMatcherはbboxフィルタの線形スキャンのまま (46万roadでもフィックス毎ms級)。
+     遅延が観測されればグリッド索引を検討
 6. **残り: 方法B (目的地)**: 市町村ピッカーUI + 迂回距離ランキング
 7. 実機検証: 屋内では heading/マッチング評価不可 — 車載走行でのみ有効。
    CLIビルドは `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"` 必須
@@ -223,7 +235,7 @@ OSM wayは交差点で細かく分割されているため、**Douglas-Peucker�
 - [x] 抽出対象に secondary (主要地方道) を含めるか → 含む (roads.bin 合計1.18MBで問題なし)
 - [x] 簡素化tolの选定 → 0.0005° (≈55m) + マッチング閾値120m で実装
 - [ ] 立体交叉誤帰属への具体的対策 (ヒステリシス係数0.5/1.25は実装済み。実機走行での検証要)
-- [ ] 全国PBFの取得時期とツール (osmium-tool vs pyrosm)
+- [x] 全国PBFの取得時期とツール → 完了 2026-12-28: osmium-tool (brew) + Geofabrik PBF で実施
 - [ ] 目的地UIのフォーム (市町村リスト検索? 都道府県→市町村の2段階?)
 - [ ] ODbL 共有義務の适用 (個人利用 vs 公開配布)
 - [ ] 高速道路 (motorway) の表示方針 (料金道は「ついでに」の対象外では?)

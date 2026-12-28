@@ -1,18 +1,31 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-四国道路データ (OSM via Overpass) → roads.bin + 検証
+道路データ (OSM) → roads.bin + 検証
+
+モード:
+  (デフォルト) 四国: data/raw/shikoku_roads_overpass.json (Overpass PoCキャッシュ)
+  --national: 全国: data/raw/japan_roads.geojson (Geofabrik PBF → osmium変換)
+
+全国モードの準備 (data/raw/japan-latest.osm.pbf = Geofabrik 2.4GB が必要):
+  osmium tags-filter data/raw/japan-latest.osm.pbf \\
+      w/highway=motorway w/highway=trunk w/highway=primary w/highway=secondary \\
+      -o data/raw/japan_roads.osm.pbf
+  osmium export data/raw/japan_roads.osm.pbf --format=geojson \\
+      -o data/raw/japan_roads.geojson
+  → ijsonでストリーム読込 (全国way数万件・数百MB JSONをメモリに展開しない)
 
 パイプライン:
-  1. data/raw/shikoku_roads_overpass.json 読込 (PoCキャッシュ。無ければ再取得)
+  1. 入力読込 (四国=Overpass JSON / 全国=geojsonストリーム)
   2. highway=motorway|trunk|primary|secondary フィルタ
   3. Douglas-Peucker簡素化 (tol=0.0005°≈55m) + 量子化 (1e-5度≈1m, 隣接重複除去)
   4. バイナリ出力 → app/src/main/assets/roads.bin
   5. 検証:
      a. ラウンドトリップ: 香川CSV (kagawa_roads.csv) のway中点 → roads.binマッチ → 同一ref/name
-     b. ランドマーク: 名前付き道路 (高速/国道/主要地方道) の中点 → 名称一致
+     b. ランドマーク: 名前付き道路 (高速など) の中点 → 名称一致
+        (全国モードでは道央〜沖縄の高速名称でカバー範囲を確認)
      c. Nominatim reverse spot check (3点, 1req/s)
-     d. 県庁所在地4点 (情報: 閾値内の最寄道路)
+     d. 県庁所在地 (情報: 閾値内の最寄道路。全国モードでは47全部道県)
      e. サイズレポート
   6. レポート → tools/output/roads_build_report.txt
 
@@ -24,6 +37,7 @@
   segmentCount = Σ(vertexCount - 1)
 
 使い方: .venv/bin/python tools/build_roads_binary.py [--tol 0.0005] [--refresh]
+        .venv/bin/python tools/build_roads_binary.py --national
 """
 
 import argparse
@@ -47,6 +61,7 @@ CAPITALS_CSV = os.path.join(ROOT, "tools", "reference", "prefectural_capitals.cs
 KAGAWA_CSV = os.path.join(ROOT, "data", "processed", "kagawa_roads.csv")
 
 SHIKOKU_PREFS = ("徳島県", "香川県", "愛媛県", "高知県")
+NATIONAL_GEOJSON = os.path.join(DATA_RAW, "japan_roads.geojson")
 CLASS_MAP = {"motorway": 0, "trunk": 1, "primary": 2, "secondary": 3}
 CLASS_NAMES = {0: "motorway", 1: "trunk", 2: "primary", 3: "secondary"}
 QUANT = 100000.0  # 1e-5度
@@ -56,6 +71,44 @@ LANDMARK_TARGETS = [
     "松山自動車道", "高知自動車道", "徳島環状線",
     "国道55号", "国道11号", "桂浜宝永線",
 ]
+
+# 全国モード用: 北海道〜沖縄をカバーする高速名称 (nameタグが安定した way)
+NATIONAL_LANDMARKS = [
+    "道央自動車道", "東北自動車道", "東北中央自動車道",
+    "中央自動車道", "東名高速道路", "中国自動車道",
+    "四国自動車道", "松山自動車道", "九州自動車道", "沖縄自動車道",
+]
+
+
+def iter_national_elements():
+    """全国geojsonをijsonでストリーム読込 → Overpass要素形に正規化して返す。
+
+    全国wayは数十万件・JSON数GBになるため、全体をメモリに展開せず1要素ずつ処理する。
+    """
+    import ijson
+    if not os.path.exists(NATIONAL_GEOJSON):
+        sys.exit(
+            f"missing {NATIONAL_GEOJSON}\n"
+            "prepare with (see module docstring):\n"
+            "  osmium tags-filter data/raw/japan-latest.osm.pbf "
+            "w/highway=motorway w/highway=trunk w/highway=primary "
+            "w/highway=secondary -o data/raw/japan_roads.osm.pbf\n"
+            "  osmium export data/raw/japan_roads.osm.pbf "
+            "--format=geojson -o data/raw/japan_roads.geojson"
+        )
+    with open(NATIONAL_GEOJSON, "rb") as f:
+        # use_float=True: Decimalのままだと float (QUANT等) と混算してTypeErrorになる
+        for feat in ijson.items(f, "features.item", use_float=True):
+            geom = feat.get("geometry") or {}
+            if geom.get("type") != "LineString":
+                continue
+            coords = geom.get("coordinates") or []
+            if len(coords) < 2:
+                continue
+            yield {
+                "tags": feat.get("properties") or {},
+                "geometry": [{"lon": c[0], "lat": c[1]} for c in coords],
+            }
 
 
 def quantize_line(coords):
@@ -239,17 +292,18 @@ def roundtrip_test(roads, sample_per_class=15):
     return n_pass, n_fail, fails
 
 
-def landmark_test(elements, roads):
+def landmark_test(elements, roads, targets=None):
+    targets = targets or LANDMARK_TARGETS
     best = {}
     for el in elements:
         tags = el.get("tags", {})
         nm = tags.get("name")
-        if nm in LANDMARK_TARGETS:
+        if nm in targets:
             geom = el.get("geometry", [])
             if len(geom) >= 2 and (nm not in best or len(geom) > len(best[nm])):
                 best[nm] = geom
     results = []
-    for nm in LANDMARK_TARGETS:
+    for nm in targets:
         geom = best.get(nm)
         if geom is None:
             results.append((nm, "SKIP (データ未検出)", None))
@@ -265,11 +319,11 @@ def landmark_test(elements, roads):
     return results
 
 
-def capital_test(roads):
+def capital_test(roads, prefs=SHIKOKU_PREFS):
     out = []
     with open(CAPITALS_CSV, encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            if row["nam_ja"] not in SHIKOKU_PREFS:
+            if prefs is not None and row["nam_ja"] not in prefs:
                 continue
             lat = float(row["lat"])
             lon = float(row["lon"])
@@ -287,6 +341,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tol", type=float, default=0.0005)
     ap.add_argument("--refresh", action="store_true")
+    ap.add_argument("--national", action="store_true",
+                    help="全国モード: data/raw/japan_roads.geojson (osmium変換) を使う")
     args = ap.parse_args()
 
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -297,14 +353,23 @@ def main():
         print(msg, flush=True)
         lines.append(msg)
 
+    national = args.national
+    targets = NATIONAL_LANDMARKS if national else LANDMARK_TARGETS
     report("=" * 70)
-    report(f"roads.bin ビルド (四国, tol={args.tol}°, 閾値{THRESHOLD_KM * 1000:.0f}m)")
+    report(f"roads.bin ビルド ({'全国' if national else '四国'}, tol={args.tol}°, "
+           f"閾値{THRESHOLD_KM * 1000:.0f}m)")
     report("=" * 70)
 
-    elements = load_source(args.refresh)
-    report(f"\n## 入力: {len(elements)} ways")
+    if national:
+        elements_factory = iter_national_elements
+        input_note = "japan_roads.geojson (ijsonストリーム)"
+    else:
+        elements = load_source(args.refresh)
+        elements_factory = lambda: iter(elements)
+        input_note = f"shikoku_roads_overpass.json ({len(elements)} ways)"
+    report(f"\n## 入力: {input_note}")
 
-    roads, stats, degenerate = build_roads(elements, args.tol)
+    roads, stats, degenerate = build_roads(elements_factory(), args.tol)
     for hw in ("motorway", "trunk", "primary", "secondary"):
         st = stats[hw]
         report(f"  {hw:10s}: {st['ways']:5d} way / 頂点 {st['raw_v']}→{st['simp_v']} "
@@ -327,7 +392,7 @@ def main():
         report(f"    FAIL: {hw} way{wid} ref={ref!r} name={name!r} → {why}")
 
     report("\n## 検証b) ランドマーク (名前付き道路の中点)")
-    lm_results = landmark_test(elements, parsed)
+    lm_results = landmark_test(elements_factory(), parsed, targets=targets)
     for nm, status, _pt in lm_results:
         report(f"  {nm}: {status}")
 
@@ -342,7 +407,7 @@ def main():
                f"{'PASS' if ok else 'CHECK'}")
 
     report("\n## 検証d) 県庁所在地 (情報: 300m以内の最寄道路)")
-    for pref, info in capital_test(parsed):
+    for pref, info in capital_test(parsed, prefs=None if national else SHIKOKU_PREFS):
         report(f"  {pref}: {info}")
 
     report("\n## 結論")
