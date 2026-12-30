@@ -1,4 +1,4 @@
-package com.example.locationguide
+package com.nkozawa.locationguide
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -16,8 +16,10 @@ import android.util.TypedValue
 import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
@@ -43,6 +45,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusText: TextView
     private lateinit var btnThemeToggle: View
     private lateinit var themeIcon: ImageView
+    private lateinit var btnLicense: View
     private lateinit var themeLabel: TextView
     private lateinit var alertBanner: View
     private lateinit var alertMessageText: TextView
@@ -160,6 +163,9 @@ class MainActivity : AppCompatActivity() {
         statusText = findViewById(R.id.statusText)
         btnThemeToggle = findViewById(R.id.btnThemeToggle)
         themeIcon = findViewById(R.id.themeIcon)
+
+        btnLicense = findViewById(R.id.btnLicense)
+        btnLicense.setOnClickListener { showLicenseDialog() }
         themeLabel = findViewById(R.id.themeLabel)
         alertBanner = findViewById(R.id.alertBanner)
         alertMessageText = findViewById(R.id.alertMessageText)
@@ -276,6 +282,24 @@ class MainActivity : AppCompatActivity() {
                 .apply()
             AppCompatDelegate.setDefaultNightMode(nextMode)
         }
+    }
+
+    /** ライセンスとクレジット表示: アプリコード情報 + assets/credits.txt をダイアログで表示 */
+    private fun showLicenseDialog() {
+        val credits = assets.open("credits.txt").use { it.readBytes().toString(Charsets.UTF_8) }
+        val body = getString(R.string.license_dialog_header) + credits
+        val textView = TextView(this).apply {
+            text = body
+            setTextIsSelectable(true)
+            textSize = 12f
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, pad / 2)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.license_dialog_title)
+            .setView(ScrollView(this).apply { addView(textView) })
+            .setPositiveButton(R.string.close, null)
+            .show()
     }
 
     private fun registerCacheCallbacks() {

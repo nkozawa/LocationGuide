@@ -1,4 +1,4 @@
-package com.example.locationguide
+package com.nkozawa.locationguide
 
 /**
  * JIS X 0401 都道府県コード (5桁市町村コードの上位2桁) → 都道府県名。

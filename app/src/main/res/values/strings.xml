@@ -16,6 +16,10 @@
     <string name="theme_day">昼</string>
     <string name="theme_night">夜</string>
     <string name="toggle_theme_desc">昼夜表示を切り替え</string>
+    <string name="btn_license_desc">ライセンスとクレジット</string>
+    <string name="license_dialog_title">ライセンスとクレジット</string>
+    <string name="license_dialog_header">LocationGuide — オフライン走行ガイド\nアプリコード: MITライセンス\nソース: https://github.com/nkozawa/LocationGuide\n\n─── データ出典・ライセンス ───\n\n</string>
+    <string name="close">閉じる</string>
 
     <!-- Location Hero -->
     <string name="municipality_loading">データ読込中…</string>

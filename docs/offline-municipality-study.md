@@ -126,7 +126,8 @@ N03 県別/全国 zip をダウンロード         GPS更新 (LocationManager)
 ## Androidプロジェクト状況
 
 - `AGP 9.5.3` / `Gradle 9.9.4` / **AGP内蔵Kotlin** (9.0+は `org.jetbrains.kotlin.android` プラグイン不要)
-- minSdk 31 / targetSdk 37 / compileSdk 37 / package `com.example.locationguide`
+- minSdk 31 / targetSdk 37 / compileSdk 37 / package `com.nkozawa.locationguide`
+  (2026-12-30 に `com.example.locationguide` から変更 — 公開準備)
 - `LocationManager` 使用 (Google Play Services 不要 — 端末のGMS有無に依存しないため)
 - 画面: GPSプロバイダ状態 + 経緯度/精度/標高/速度/時刻 + **市町村名表示** のリアルタイム表示
 - 市町村判定: 全国バイナリ `municipalities.bin` (assets同梱) + 既知欠損パッチ表 → `MunicipalityLookup.kt`

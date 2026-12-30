@@ -11,3 +11,8 @@ data/raw/
 .venv/
 .qwen/
 .kotlin/
+
+# リリース署名 (絶対コミット禁止)
+key.properties
+*.jks
+*.keystore

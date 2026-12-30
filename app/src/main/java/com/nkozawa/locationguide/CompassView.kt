@@ -1,4 +1,4 @@
-package com.example.locationguide
+package com.nkozawa.locationguide
 
 import android.animation.ValueAnimator
 import android.content.Context

@@ -1,4 +1,4 @@
-package com.example.locationguide
+package com.nkozawa.locationguide
 
 import android.content.Context
 import java.nio.ByteBuffer

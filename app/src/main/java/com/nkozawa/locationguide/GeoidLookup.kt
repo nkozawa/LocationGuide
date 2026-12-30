@@ -1,24 +1,24 @@
-package com.example.locationguide
+package com.nkozawa.locationguide
 
 import android.content.Context
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * 日本のジオイド2011 (GSIGEO2011 v2.2, 1/4ダウンサンプル) のジオイド高 N 引き。
+ * EGM2008 (GeographicLib egm2008-5 grid, WGS84楕円体基準) のジオイド高 N 引き。
  * GPS楕体高 (Location.getAltitude = WGS84楕円体面からの高さ) を正高度 (海抜) に
  * 換算するために使う: 海抜標高 = 楕体高 − N
  *
- * バイナリ生成: tools/build_geoid_binary.py
+ * バイナリ生成: tools/build_geoid_egm.py
  * 形式 (リトルエンディアン):
  *   "GEOI" | u32 version(1) | u32 width(列/経度) | u32 height(行/緯度)
  *   | f64 lonMin | f64 latMin | f64 dLon | f64 dLat
  *   | i16 ジオイド高(cm) [height][width] row-major
  *     (row0=latMin=南, col0=lonMin=西; nodata=-32768)
- * 出典・ライセンス: assets/credits.txt (地理院「日本のジオイド2011 (Ver.2.2)」)
+ * 出典・ライセンス: assets/credits.txt (EGM2008 public domain + GeographicLib MIT)
+ * 注: 2026-12-24 に GSI「日本のジオイド2011」から置換 (測量法申請不要化)。
  *
- * ダウンサンプル+量子化による最大誤差 ~0.09m (表示は1m単位)。
- * 補間方式是地理院公式 gsigeome_asc.for の二線形補間に準拠。
+ * リサンプル+量子化による誤差 ~0.5m 未満 (表示は1m単位)。補間方式是二線形補間。
  */
 class GeoidLookup private constructor(
     private val heightsCm: ShortArray,
